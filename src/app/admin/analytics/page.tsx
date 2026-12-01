@@ -101,7 +101,7 @@ export default async function Analytics() {
         <Card title="Cumulative sign-ups"><Trend data={daily} x="date" y="total" label="Participants" /></Card>
         <Card title="Sign-ups per day"><Bars data={daily} x="date" y="signups" label="Sign-ups" /></Card>
         <Card title="Registration funnel (people)"><Funnel stages={funnel} /></Card>
-        <Card title="Top colleges"><Bars data={countBy(users, (u) => u.college)} x="name" y="count" label="Participants" horizontal /></Card>
+        <Card title="Top classes"><Bars data={countBy(users, (u) => u.college)} x="name" y="count" label="Participants" horizontal /></Card>
         <Card title="Top cities"><Bars data={countBy(users, (u) => u.city)} x="name" y="count" label="Participants" horizontal /></Card>
         <Card title="How they heard about Acumen"><Bars data={countBy(users, (u) => u.source)} x="name" y="count" label="Participants" horizontal /></Card>
       </div>
@@ -129,7 +129,7 @@ export default async function Analytics() {
 
       <Card title="Top 10 overall">
         <table className="w-full">
-          <thead><tr><th className={cls.th}>Rank</th><th className={cls.th}>Team</th><th className={cls.th}>College</th><th className={cls.th}>Overall</th></tr></thead>
+          <thead><tr><th className={cls.th}>Rank</th><th className={cls.th}>Team</th><th className={cls.th}>Class</th><th className={cls.th}>Overall</th></tr></thead>
           <tbody>{rows.slice(0, 10).map((r) => <tr key={r.teamId} className="border-t border-line"><td className={cls.td}>{r.rank}</td><td className={cls.td}>{r.teamName}</td><td className={`${cls.td} text-xs text-muted`}>{r.college}</td><td className={`${cls.td} tabular-nums`}>{r.overall.toFixed(1)}</td></tr>)}</tbody>
         </table>
       </Card>

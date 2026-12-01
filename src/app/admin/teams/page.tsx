@@ -9,14 +9,14 @@ import { SubmitButton } from "@/components/submit-button";
 
 type MemberDefaults = { fullName: string; email: string; phone: string; college: string; year: string };
 
-/** Name, email, phone, college and year inputs shared by the edit and add forms. */
+/** Name, email, phone, class and year inputs shared by the edit and add forms. */
 function MemberFields({ d }: { d?: MemberDefaults }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       <Field label="Full name"><input name="fullName" required defaultValue={d?.fullName} className={cls.input} /></Field>
       <Field label="Email"><input name="email" type="email" required defaultValue={d?.email} className={cls.input} /></Field>
       <Field label="Phone"><input name="phone" required defaultValue={d?.phone} className={cls.input} /></Field>
-      <Field label="College"><input name="college" required defaultValue={d?.college} className={cls.input} /></Field>
+      <Field label="Class"><input name="college" required defaultValue={d?.college} className={cls.input} /></Field>
       <Field label="Year / course">
         <select name="year" required defaultValue={d?.year && (YEARS as readonly string[]).includes(d.year) ? d.year : ""} className={cls.input}>
           <option value="" disabled>Select</option>
@@ -49,7 +49,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Teams" subtitle={`${rows.length} of ${teams.length} teams`} actions={<DownloadLink href="/api/admin/export/teams">Export CSV</DownloadLink>} />
       <form className="mb-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Search team, member, email, college, txn ID" className={`${cls.input} max-w-sm`} />
+        <input name="q" defaultValue={q} placeholder="Search team, member, email, class, txn ID" className={`${cls.input} max-w-sm`} />
         <input type="hidden" name="filter" value={filter} />
         <button className={`${cls.btn} ${cls.secondary}`}>Search</button>
       </form>
@@ -84,7 +84,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
 
             <div className="mt-4 grid gap-4 md:grid-cols-[1fr_260px]">
               <table className="w-full">
-                <thead><tr><th className={cls.th}>Member</th><th className={cls.th}>Contact</th><th className={cls.th}>College</th><th className={cls.th}></th></tr></thead>
+                <thead><tr><th className={cls.th}>Member</th><th className={cls.th}>Contact</th><th className={cls.th}>Class</th><th className={cls.th}></th></tr></thead>
                 <tbody>
                   {t.members.map((m) => (
                     <tr key={m.id} className="border-t border-line">

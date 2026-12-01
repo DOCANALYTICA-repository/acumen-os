@@ -51,7 +51,7 @@ export default async function AdminResults() {
           <table className="w-full">
             <thead>
               <tr>
-                <th className={cls.th}>Rank</th><th className={cls.th}>Team</th><th className={cls.th}>College</th>
+                <th className={cls.th}>Rank</th><th className={cls.th}>Team</th><th className={cls.th}>Class</th>
                 {rounds.map((r) => <th key={r.id} className={cls.th}>R{r.order}</th>)}
                 <th className={cls.th}>Overall</th>
               </tr>

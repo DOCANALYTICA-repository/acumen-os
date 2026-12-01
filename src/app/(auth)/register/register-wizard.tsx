@@ -170,7 +170,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
                 <Field label="Full name" hint="As it should appear on certificates"><input value={values.members[i].fullName} onChange={(e) => patchMember(i, { fullName: e.target.value })} className={cls.input} autoComplete={i === 0 ? "name" : "off"} /></Field>
                 <Field label="Email" hint={i === 0 ? "Your team's login" : "For updates; your teammate doesn't log in"}><input type="email" value={values.members[i].email} onChange={(e) => patchMember(i, { email: e.target.value })} className={cls.input} autoComplete={i === 0 ? "email" : "off"} /></Field>
                 <Field label="Phone"><input type="tel" value={values.members[i].phone} onChange={(e) => patchMember(i, { phone: e.target.value })} className={cls.input} placeholder="+91 98xxxxxxxx" /></Field>
-                <Field label="College"><input value={values.members[i].college} onChange={(e) => patchMember(i, { college: e.target.value })} className={cls.input} /></Field>
+                <Field label="Class" hint="e.g. BBA A"><input value={values.members[i].college} onChange={(e) => patchMember(i, { college: e.target.value })} className={cls.input} placeholder="BBA A" /></Field>
                 <Field label="Year / course">
                   <select value={values.members[i].year} onChange={(e) => patchMember(i, { year: e.target.value })} className={cls.input}>
                     <option value="" disabled>Select</option>
@@ -220,7 +220,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
           </div>
           <label className="flex items-start gap-2 text-sm text-ink">
             <input type="checkbox" checked={values.consent} onChange={(e) => patch({ consent: e.target.checked })} className="mt-1" />
-            <span>We are college students and agree that our details are used to run {eventName} and are visible to the organisers.</span>
+            <span>We agree that our details are used to run {eventName} and are visible to the organisers.</span>
           </label>
         </div>
       )}

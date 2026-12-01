@@ -18,7 +18,7 @@ model User {
   email        String   @unique
   passwordHash String
   phone        String   @default("")
-  college      String   @default("")
+  college      String   @default("") // holds the member's class (e.g. "BBA A"); column kept to avoid a migration
   year         String   @default("")
   city         String?
   source       String?

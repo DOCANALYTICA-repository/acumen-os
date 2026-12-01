@@ -31,7 +31,7 @@ export const memberSchema = z.object({
     .min(8, "Enter a valid phone number")
     .max(20)
     .regex(/^[0-9+\-\s()]+$/, "Enter a valid phone number"),
-  college: z.string().trim().min(2, "Enter the college").max(120),
+  college: z.string().trim().min(1, "Enter your class").max(60),
   year: z.enum(YEARS, { message: "Select the year" }),
 });
 

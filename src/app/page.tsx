@@ -32,7 +32,7 @@ export default async function Home() {
     db.user.findMany({ where: { role: "PARTICIPANT" }, select: { college: true } }),
   ]);
   const assets = await db.asset.findMany({ where: user ? {} : { visibility: "PUBLIC" }, orderBy: { createdAt: "desc" }, take: 6 });
-  const colleges = new Set(participants.map((p) => p.college.trim().toLowerCase()).filter(Boolean)).size;
+  const classes = new Set(participants.map((p) => p.college.trim().toLowerCase()).filter(Boolean)).size;
 
   const open = registrationOpen(content);
   const ctaHref = user ? (user.role === "ADMIN" ? "/admin" : user.role === "JUDGE" ? "/judge" : "/dashboard") : open ? "/register" : "/login";
@@ -57,7 +57,7 @@ export default async function Home() {
     { label: "Rounds", value: rounds.length, icon: Layers, tint: "text-sky-600" },
     { label: "Teams registered", value: teamCount, icon: Users, tint: "text-violet-600" },
     { label: "Students", value: participants.length, icon: GraduationCap, tint: "text-emerald-600" },
-    { label: "Colleges", value: colleges, icon: Trophy, tint: "text-amber-500" },
+    { label: "Classes", value: classes, icon: Trophy, tint: "text-amber-500" },
   ];
 
   return (
@@ -127,7 +127,7 @@ export default async function Home() {
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-[34px]">What is {content.eventName}?</h2>
               <p className="mt-4 whitespace-pre-line leading-relaxed text-muted">{content.about}</p>
               <div className="mt-6 flex flex-wrap gap-2">
-                {["College students only", `Teams of ${TEAM_SIZE}`, `Fee: ${content.fee}`].map((t) => (
+                {["Open to all classes", `Teams of ${TEAM_SIZE}`, `Fee: ${content.fee}`].map((t) => (
                   <span key={t} className="rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-semibold text-ink shadow-soft">{t}</span>
                 ))}
               </div>

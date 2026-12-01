@@ -49,7 +49,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   instagram: "",
   community: "https://chat.whatsapp.com/IRQEfrNIwMBKFER9NRWvQx?mode=gi_t",
   faq: [
-    { q: "Who can participate?", a: "Acumen is open to college students only. Teams can include students from different colleges." },
+    { q: "Who can participate?", a: "Acumen is open to students from every class. Teammates can be from different classes." },
     { q: "How do teams work?", a: "Teams are exactly two people. One of you (the captain) registers the whole team: team name, both members' details, payment receipt. The captain's email and password are the team's login." },
     { q: "How do rounds work?", a: "Round 1 is a live guesstimate: the host shows each question on the main screen and your team answers with one number on this site; the closer you are, the more points. Round 2 happens in person, and Rounds 3 and 5 are submitted on Google Classroom: for these, mark the round done here and the organisers enter your marks. Round 4 is an economy simulation: teams bid for a business identity and resources at an auction, then run their companies for five simulated years, striking deals with each other as the economy shifts. Top teams advance after each cut-off." },
     { q: "How do I pay?", a: "Registration has a payment step: open the payment portal, follow the guide, pay, and attach the receipt. Your team is active as soon as you finish registering; the organisers check receipts afterwards." },

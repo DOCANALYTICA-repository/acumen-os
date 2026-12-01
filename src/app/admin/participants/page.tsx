@@ -11,13 +11,13 @@ export default async function AdminParticipants({ searchParams }: { searchParams
     <>
       <PageHeader title="Participants" subtitle={`${rows.length} of ${users.length} registered students`} actions={<DownloadLink href="/api/admin/export/participants">Export CSV</DownloadLink>} />
       <form className="mb-4 flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search name, email, phone, college, team" className={`${cls.input} max-w-sm`} />
+        <input name="q" defaultValue={q} placeholder="Search name, email, phone, class, team" className={`${cls.input} max-w-sm`} />
         <button className={`${cls.btn} ${cls.secondary}`}>Search</button>
       </form>
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead><tr><th className={cls.th}>Name</th><th className={cls.th}>Contact</th><th className={cls.th}>College</th><th className={cls.th}>City</th><th className={cls.th}>Source</th><th className={cls.th}>Team</th><th className={cls.th}>Joined</th></tr></thead>
+            <thead><tr><th className={cls.th}>Name</th><th className={cls.th}>Contact</th><th className={cls.th}>Class</th><th className={cls.th}>City</th><th className={cls.th}>Source</th><th className={cls.th}>Team</th><th className={cls.th}>Joined</th></tr></thead>
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id} className="border-t border-line">
