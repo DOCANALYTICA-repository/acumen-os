@@ -8,7 +8,8 @@ import { effectiveStatus, entryBlocker, teamStatus, TEAM_STATUS_LABEL, TYPE_LABE
 import { fileUrl } from "@/lib/files";
 import { Alert, Badge, Card, Container, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
 import { ReceiptForm, RenameTeamForm } from "./team-forms";
-import { WhatsAppNotice } from "./whatsapp-notice";
+import { Notifications, type Note } from "./notifications";
+import { AutoRefresh } from "@/components/sound";
 
 export const metadata = { title: "Dashboard · Acumen" };
 
@@ -33,15 +34,43 @@ export default async function Dashboard() {
   const locked = !registrationOpen(content);
   const status = teamStatus(team, team.members.length);
 
-  const [rounds, attempts, submissions, qualifications] = await Promise.all([
+  const [rounds, attempts, submissions, qualifications, announcements] = await Promise.all([
     db.round.findMany({ where: { status: { not: "DRAFT" } }, orderBy: { order: "asc" } }),
     db.attempt.findMany({ where: { teamId: team.id } }),
     db.submission.findMany({ where: { teamId: team.id }, orderBy: { version: "desc" } }),
     db.qualification.findMany({ where: { teamId: team.id } }),
+    db.announcement.findMany({ where: { active: true }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, message: true } }),
   ]);
   const published = rounds.filter((r) => r.resultsPublished);
   const board = published.length ? await computeLeaderboard() : null;
   const myRow = board?.rows.find((r) => r.teamId === team.id);
+
+  // Newest-first-ish: things to act on now, then news, then the standing WhatsApp reminder.
+  const notes: Note[] = [];
+  for (const r of rounds) {
+    const qualified = qualifications.some((q) => q.roundId === r.id);
+    const done = attempts.some((a) => a.roundId === r.id && a.submittedAt) || submissions.some((s) => s.roundId === r.id);
+    if (effectiveStatus(r) === "LIVE" && !done && !entryBlocker({ round: r, status, qualified })) {
+      notes.push({ id: `live:${r.id}`, kind: "live", title: `${r.name} is live`, body: "Open the round to take part.", href: `/rounds/${r.id}`, hrefLabel: "Open round" });
+    }
+  }
+  for (const r of rounds) {
+    if (r.restrictToQualified && qualifications.some((q) => q.roundId === r.id)) {
+      notes.push({ id: `qualified:${r.id}`, kind: "qualified", title: `Your team qualified for ${r.name}` });
+    }
+  }
+  for (const r of published) {
+    notes.push({ id: `results:${r.id}`, kind: "results", title: `Results for ${r.name} are out`, body: myRow ? `Your overall rank so far: #${myRow.rank}` : undefined });
+  }
+  for (const a of announcements) notes.push({ id: `ann:${a.id}`, kind: "announcement", title: "Announcement", body: a.message });
+  if (team.paymentStatus === "PAID") notes.push({ id: "paid", kind: "payment", title: "Payment confirmed", body: "The organisers have verified your registration fee." });
+  if (content.community && status !== "PAYMENT_REJECTED") {
+    notes.push({
+      id: "wa", kind: "whatsapp", title: `Join the ${content.eventName} WhatsApp group`,
+      body: "Round timings, announcements and last-minute changes are posted there. Both team members should join.",
+      href: content.community, hrefLabel: "Join on WhatsApp", external: true,
+    });
+  }
 
   return (
     <Container className="py-10">
@@ -53,7 +82,9 @@ export default async function Dashboard() {
       {status === "PAYMENT_REJECTED" && (
         <div className="mb-6"><Alert tone="red">The organisers rejected your payment receipt, so rounds are locked. Attach a new receipt under Payment.</Alert></div>
       )}
-      {content.community && status !== "PAYMENT_REJECTED" && <WhatsAppNotice link={content.community} userId={user.id} />}
+      <Notifications notes={notes} userId={user.id} />
+      {/* New notifications (a round going live, results, announcements) appear without a reload. */}
+      <AutoRefresh ms={30000} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
