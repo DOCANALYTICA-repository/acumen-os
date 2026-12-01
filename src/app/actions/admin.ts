@@ -2,10 +2,10 @@
 
 import { randomUUID } from "crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { db, audit } from "@/lib/db";
+import { db, audit, parseJson } from "@/lib/db";
 import { hashPassword, requireAdmin } from "@/lib/auth";
 import { getContent, saveContent, type SiteContent } from "@/lib/content";
-import { isHttpsUrl, manualSettings, TEAM_SIZE, type ManualSettings, type SubmissionSettings } from "@/lib/rounds";
+import { isHttpsUrl, manualSettings, TEAM_SIZE, testTeamIds, type ManualSettings, type SubmissionSettings } from "@/lib/rounds";
 import { computeLeaderboard, rankByRound } from "@/lib/scoring";
 import { MAX_GUESS_POINTS, parseGuess } from "@/lib/live-quiz-types";
 import { memberSchema } from "@/lib/registration";
@@ -50,19 +50,35 @@ export async function updateRound(fd: FormData) {
       latePenaltyPct: Math.max(0, n(fd, "latePenaltyPct")),
       anonymousJudging: fd.get("anonymousJudging") === "on",
     };
-    data.settings = JSON.stringify(settings);
+    data.settings = JSON.stringify({ ...settings, testTeamIds: testTeamIds(round) });
   }
   if (round.type === "MANUAL") {
     const link = s(fd, "link");
     if (link && !isHttpsUrl(link)) throw new Error("The link must start with https://");
     const settings: ManualSettings = { maxMarks: Math.max(1, n(fd, "maxMarks", 100)), link, linkLabel: s(fd, "linkLabel") || "Open assignment" };
-    data.settings = JSON.stringify(settings);
+    data.settings = JSON.stringify({ ...settings, testTeamIds: testTeamIds(round) });
   }
   if (data.briefUrl && !isHttpsUrl(String(data.briefUrl))) throw new Error("The brief link must start with https://");
   if (data.startsAt && data.endsAt && data.endsAt <= data.startsAt) throw new Error("End time must be after start time.");
   await db.round.update({ where: { id }, data });
   await audit(admin.id, "round.update", round.name);
   refresh("/admin/rounds", `/admin/rounds/${id}`);
+}
+
+/**
+ * Test access: the ticked teams can see and play this round before it opens (and the simulation, while the round
+ * is unopened, includes only them). Kept in round.settings.testTeamIds next to the round's other settings.
+ */
+export async function setTestTeams(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, "roundId");
+  const round = await db.round.findUniqueOrThrow({ where: { id } });
+  const picked = fd.getAll("teamIds").map(String).filter(Boolean);
+  const valid = picked.length ? (await db.team.findMany({ where: { id: { in: picked } }, select: { id: true } })).map((t) => t.id) : [];
+  const settings = parseJson<Record<string, unknown>>(round.settings, {});
+  await db.round.update({ where: { id }, data: { settings: JSON.stringify({ ...settings, testTeamIds: valid }) } });
+  await audit(admin.id, "round.test_teams", `${round.name}: ${valid.length} team(s)`);
+  refresh("/admin/rounds", `/admin/rounds/${id}`, "/dashboard");
 }
 
 /** Guesstimate question: text plus one numeric correct answer (and an optional note shown with the answer). */

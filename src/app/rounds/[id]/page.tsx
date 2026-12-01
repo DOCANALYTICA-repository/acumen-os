@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db, parseJson } from "@/lib/db";
-import { effectiveStatus, entryBlocker, manualSettings, MAX_SUBMISSION_LINKS, submissionSettings, teamStatus, TYPE_LABEL } from "@/lib/rounds";
+import { canSeeRound, entryBlocker, manualSettings, MAX_SUBMISSION_LINKS, submissionSettings, teamRoundStatus, teamStatus, TYPE_LABEL } from "@/lib/rounds";
 import { Alert, Badge, Card, Container, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
 import { playerState } from "@/lib/live-quiz";
 import { MarkDoneForm, SubmissionForm } from "./submission-form";
@@ -14,14 +14,15 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
   const user = await requireUser();
   if (user.role !== "PARTICIPANT") redirect(user.role === "ADMIN" ? `/admin/rounds/${id}` : "/judge");
   const round = await db.round.findUnique({ where: { id } });
-  if (!round || round.status === "DRAFT") notFound();
   const team = user.membership?.team;
   if (!team) redirect("/dashboard");
+  // Unopened rounds don't exist as far as teams can tell, except for the organisers' test teams.
+  if (!round || !canSeeRound(round, team.id)) notFound();
 
-  const st = effectiveStatus(round);
+  const st = teamRoundStatus(round, team.id);
   const status = teamStatus(team, team.members.length);
   const qualified = !!(await db.qualification.findUnique({ where: { roundId_teamId: { roundId: round.id, teamId: team.id } } }));
-  const blocker = entryBlocker({ round, status, qualified });
+  const blocker = entryBlocker({ round, teamId: team.id, status, qualified });
   const attempt = await db.attempt.findUnique({ where: { roundId_teamId: { roundId: round.id, teamId: team.id } } });
 
   const header = (

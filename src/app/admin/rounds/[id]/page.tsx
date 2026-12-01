@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { parseConfig } from "@/lib/sim/model";
 import { db, parseJson } from "@/lib/db";
-import { manualSettings, submissionSettings, TYPE_LABEL } from "@/lib/rounds";
+import { isRoundOpen, manualSettings, submissionSettings, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
 import { quizMax } from "@/lib/scoring";
 import { fmtNumber } from "@/lib/live-quiz-types";
-import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, updateRound } from "@/app/actions/admin";
+import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, setTestTeams, updateRound } from "@/app/actions/admin";
 import { Badge, Card, Field, PageHeader, cls, fmtDate } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -42,6 +42,10 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
       })
     : [];
 
+  const testers = testTeamIds(round);
+  const allTeams = await db.team.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const open = isRoundOpen(round);
+
   return (
     <>
       <PageHeader title={round.name} subtitle={<>{TYPE_LABEL[round.type]} round · max {max} marks</>} />
@@ -51,9 +55,9 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
           <input type="hidden" name="id" value={round.id} />
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Name"><input name="name" defaultValue={round.name} className={cls.input} /></Field>
-            <Field label="Status" hint="Scheduled rounds open and close on their dates">
+            <Field label="Status" hint="Teams can't see a round until it is live (a scheduled round goes live at its start time)">
               <select name="status" defaultValue={round.status} className={cls.input}>
-                <option value="DRAFT">Draft (hidden)</option>
+                <option value="DRAFT">Draft (hidden from teams)</option>
                 <option value="SCHEDULED">Scheduled</option>
                 <option value="LIVE">Live now (until end time)</option>
                 <option value="CLOSED">Closed</option>
@@ -94,6 +98,30 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
             </div>
           )}
           <SubmitButton>Save settings</SubmitButton>
+        </form>
+      </Card>
+
+      <Card title="Test access" className="mb-6">
+        <p className="mb-3 text-sm text-muted">
+          Ticked teams can see and play this round {open ? "(it is already open to everyone)" : "now, before it opens"}. They skip the payment and
+          qualification checks.{round.type === "SIMULATION" ? " While the round is unopened, the simulation includes only these teams." : ""} Untick them
+          (and reset the round&apos;s test data) before the real event.
+        </p>
+        <form action={setTestTeams} className="space-y-3">
+          <input type="hidden" name="roundId" value={round.id} />
+          {allTeams.length ? (
+            <div className="grid max-h-64 gap-1 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-2">
+              {allTeams.map((t) => (
+                <label key={t.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-surface">
+                  <input type="checkbox" name="teamIds" value={t.id} defaultChecked={testers.includes(t.id)} />
+                  <span className="truncate">{t.name}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">No teams yet.</p>
+          )}
+          <SubmitButton variant="secondary">Save test teams{testers.length ? ` (${testers.length} now)` : ""}</SubmitButton>
         </form>
       </Card>
 

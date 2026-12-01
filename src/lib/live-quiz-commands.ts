@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db, audit, parseJson } from "./db";
 import { joinLive, loadLive, writeLiveScores } from "./live-quiz";
 import { guessPoints, parseGuess, type LiveResult } from "./live-quiz-types";
+import { isRoundOpen, testTeamIds } from "./rounds";
 
 /*
  * Guesstimate round commands, run from POST /api/live/[roundId] (plain fetch, not server actions, so a
@@ -77,9 +78,12 @@ async function open(roundId: string, adminId: string) {
   if (round.questions.some((q) => typeof parseJson<unknown>(q.answer, null) !== "number")) throw new Error("Every question needs a numeric correct answer.");
   if (await db.attempt.count({ where: { roundId } })) throw new Error("This round already has results. Reset the game first.");
   await db.liveQuiz.create({ data: { roundId, questionIds: JSON.stringify(round.questions.map((q) => q.id)) } });
-  // Teams can only open a round that is not a draft; keep it visible while the game runs.
-  const endsPassed = round.endsAt && round.endsAt.getTime() < Date.now();
-  await db.round.update({ where: { id: roundId }, data: { status: "LIVE", ...(endsPassed ? { endsAt: null } : {}) } });
+  // Opening the lobby opens the round to every team, unless it's a test run: an unopened round with test teams
+  // stays hidden from everyone else (test teams already see it).
+  if (isRoundOpen(round) || testTeamIds(round).length === 0) {
+    const endsPassed = round.endsAt && round.endsAt.getTime() < Date.now();
+    await db.round.update({ where: { id: roundId }, data: { status: "LIVE", ...(endsPassed ? { endsAt: null } : {}) } });
+  }
   await audit(adminId, "quiz.open", round.name);
   refresh(roundId);
 }

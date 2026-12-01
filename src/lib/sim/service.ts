@@ -1,6 +1,6 @@
 import "server-only";
 import { db, parseJson } from "@/lib/db";
-import { teamStatus } from "@/lib/rounds";
+import { isRoundOpen, teamStatus, testTeamIds } from "@/lib/rounds";
 import { computeAwards, finalMetrics, initialMarket, initialState, mergePerks, processCycle, scoreVentures, type EngineContract } from "./engine";
 import { parseConfig, roleOf, TEMPLATES, type DealKind, type Decision, type EconomyConfig, type MarketState, type Perks, type VentureResult, type VentureState } from "./model";
 
@@ -34,7 +34,15 @@ export async function eligibleTeams(roundId: string) {
     db.team.findMany({ include: { _count: { select: { members: true } } }, orderBy: { createdAt: "asc" } }),
     db.qualification.findMany({ where: { roundId } }),
   ]);
-  return teams.filter((t) => teamStatus(t, t._count.members) === "PAID" && (!round.restrictToQualified || quals.some((q) => q.teamId === t.id)));
+  const testers = testTeamIds(round);
+  // A test run on an unopened round includes only the test teams, so real teams are never pulled into it.
+  const testRun = testers.length > 0 && !isRoundOpen(round);
+  return teams.filter((t) => {
+    const st = teamStatus(t, t._count.members);
+    if (testers.includes(t.id)) return st !== "DISQUALIFIED" && st !== "INCOMPLETE";
+    if (testRun) return false;
+    return st === "PAID" && (!round.restrictToQualified || quals.some((q) => q.teamId === t.id));
+  });
 }
 
 function shuffle<T>(items: T[], seed: string) {

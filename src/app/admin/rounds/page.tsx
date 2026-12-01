@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { effectiveStatus, TYPE_LABEL } from "@/lib/rounds";
+import { effectiveStatus, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
 import { Badge, Card, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
 
 export default async function AdminRounds() {
@@ -25,7 +25,7 @@ export default async function AdminRounds() {
                   <td className={cls.td}>{TYPE_LABEL[r.type]}</td>
                   <td className={`${cls.td} text-xs`}>{fmtDate(r.startsAt)}<br />{fmtDate(r.endsAt)}</td>
                   <td className={cls.td}>{r.weight}</td>
-                  <td className={cls.td}><Badge tone={statusTone(st)}>{st.toLowerCase()}</Badge>{r.restrictToQualified && <div className="mt-1"><Badge tone="blue">qualified only</Badge></div>}</td>
+                  <td className={cls.td}><Badge tone={statusTone(st)}>{st.toLowerCase()}</Badge>{r.restrictToQualified && <div className="mt-1"><Badge tone="blue">qualified only</Badge></div>}{testTeamIds(r).length > 0 && <div className="mt-1"><Badge tone="amber">{testTeamIds(r).length} test team(s)</Badge></div>}</td>
                   <td className={`${cls.td} text-xs text-muted`}>{setup}</td>
                 </tr>
               );

@@ -5,6 +5,7 @@ import { checkTeamName, renameTeam, reuploadReceipt } from "@/app/actions/team";
 import type { FormState } from "@/app/actions/auth";
 import { Alert, Field, cls } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { shrinkImage } from "@/lib/shrink-image";
 
 function Result({ state }: { state: FormState }) {
   if (state?.error) return <Alert tone="red">{state.error}</Alert>;
@@ -46,8 +47,25 @@ export function ReceiptForm() {
   return (
     <form action={action} className="space-y-4">
       <Result state={state} />
-      <Field label="New payment receipt" hint="JPG, PNG, WEBP or PDF, up to 4 MB">
-        <input name="receipt" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf" className={cls.input} />
+      <Field label="New payment receipt" hint="JPG, PNG, WEBP or PDF. Photos are compressed automatically; PDFs up to 4 MB">
+        <input
+          name="receipt"
+          type="file"
+          required
+          accept="image/png,image/jpeg,image/webp,application/pdf"
+          onChange={async (e) => {
+            const input = e.currentTarget;
+            const f = input.files?.[0];
+            if (!f) return;
+            const small = await shrinkImage(f);
+            if (small === f) return;
+            // Swap the picked file for the compressed one, so the form uploads that.
+            const dt = new DataTransfer();
+            dt.items.add(small);
+            input.files = dt.files;
+          }}
+          className={cls.input}
+        />
       </Field>
       <Field label="Transaction / reference ID (optional)">
         <input name="transactionId" className={cls.input} maxLength={64} />

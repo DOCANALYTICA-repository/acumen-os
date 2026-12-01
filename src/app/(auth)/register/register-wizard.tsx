@@ -7,6 +7,8 @@ import { registerTeam, type FormState } from "@/app/actions/auth";
 import { checkTeamName } from "@/app/actions/team";
 import { Alert, Field, cls } from "@/components/ui";
 import { memberSchema, receiptError, registrationSchema, SOURCES, teamNameSchema, YEARS, type MemberInput } from "@/lib/registration";
+import { shrinkImage } from "@/lib/shrink-image";
+import { clearDraft, loadDraft, saveDraft } from "./draft";
 
 const STEPS = ["Team", "Members", "Login", "Payment", "Review"] as const;
 
@@ -43,6 +45,55 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
   const [error, setError] = useState<string | null>(null);
   const [nameCheck, setNameCheck] = useState<{ ok: boolean; message: string } | null>(null);
   const [state, formAction, submitting] = useActionState<FormState, FormData>(registerTeam, undefined);
+  // False until the saved draft has been checked, so an empty form never overwrites it.
+  const [loaded, setLoaded] = useState(false);
+  const [restored, setRestored] = useState(false);
+
+  // Restore progress from a previous visit (closed tab, reload while paying on another app…).
+  useEffect(() => {
+    let live = true;
+    loadDraft().then((d) => {
+      if (!live) return;
+      if (d) {
+        const [a, b] = d.members;
+        setValues((v) => ({
+          ...v,
+          teamName: d.teamName,
+          members: [{ ...emptyMember(), ...a }, { ...emptyMember(), ...b }],
+          city: d.city,
+          source: d.source,
+          transactionId: d.transactionId,
+          receipt: d.receipt,
+          consent: d.consent,
+        }));
+        // The password is never saved, so anyone past the Login step comes back to it.
+        setStep(Math.min(d.step, 2));
+        setRestored(d.step > 0 || !!d.teamName);
+      }
+      setLoaded(true);
+    });
+    return () => { live = false; };
+  }, []);
+
+  // Save progress as they type (everything except the password).
+  useEffect(() => {
+    if (!loaded) return;
+    const t = setTimeout(() => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, passwordConfirm, ...rest } = values;
+      void saveDraft({ ...rest, step });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [values, step, loaded]);
+
+  async function startOver() {
+    await clearDraft();
+    setValues({ teamName: "", members: [emptyMember(), emptyMember()], city: "", source: "", password: "", passwordConfirm: "", transactionId: "", receipt: null, consent: false });
+    setStep(0);
+    setError(null);
+    setNameCheck(null);
+    setRestored(false);
+  }
 
   // Server rejected (duplicate email/name, closed…): show it on the review step.
   useEffect(() => {
@@ -146,6 +197,13 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
           </li>
         ))}
       </ol>
+
+      {restored && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          <span className="min-w-0 flex-1">Welcome back: we kept your progress on this device.{step === 2 ? " For safety the password isn't saved, so enter it again." : ""}</span>
+          <button type="button" onClick={startOver} className="text-xs font-medium text-sky-800 underline underline-offset-2 hover:text-sky-950">Start over</button>
+        </div>
+      )}
 
       {error && <div className="mb-4"><Alert tone="red">{error}</Alert></div>}
 
@@ -296,8 +354,16 @@ function PaymentStep({ payment, values, patch }: { payment: PaymentInfo; values:
         </>
       )}
 
-      <Field label="Payment receipt" hint="Screenshot or PDF of the receipt: JPG, PNG, WEBP or PDF, up to 4 MB">
-        <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(e) => patch({ receipt: e.target.files?.[0] ?? null })} className={cls.input} />
+      <Field label="Payment receipt" hint="Screenshot, photo or PDF of the receipt (JPG, PNG, WEBP or PDF). Photos are compressed automatically; PDFs up to 4 MB">
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,application/pdf"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            patch({ receipt: f ? await shrinkImage(f) : null });
+          }}
+          className={cls.input}
+        />
         {values.receipt && <span className="mt-1 block break-all text-xs text-muted">Attached: {values.receipt.name}</span>}
       </Field>
       <Field label="Transaction / reference ID (optional)" hint="From the receipt; helps the organisers match your payment">

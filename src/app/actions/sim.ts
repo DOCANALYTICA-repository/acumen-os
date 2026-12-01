@@ -24,7 +24,7 @@ async function simContext(roundId: string) {
   const round = await db.round.findUnique({ where: { id: roundId }, include: { economy: true } });
   if (!round || round.type !== "SIMULATION" || !round.economy) throw new Error("Simulation not found.");
   const qualified = !!(await db.qualification.findUnique({ where: { roundId_teamId: { roundId, teamId: team.id } } }));
-  const blocker = entryBlocker({ round, status: teamStatus(team, team.members.length), qualified });
+  const blocker = entryBlocker({ round, teamId: team.id, status: teamStatus(team, team.members.length), qualified });
   if (blocker) throw new Error(blocker);
   await maybeAdvance(round.economy.id);
   const econ = await db.simEconomy.findUniqueOrThrow({ where: { id: round.economy.id } });

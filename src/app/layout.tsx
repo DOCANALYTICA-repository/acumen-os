@@ -1,18 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { unstable_cache } from "next/cache";
 import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { MotionProvider } from "@/components/motion";
 import { db } from "@/lib/db";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const DESCRIPTION = "Acumen: a five-round business and analytics challenge for teams of two. Register your team, pay, and compete live.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Acumen",
-  description: "Acumen — a five-round business and analytics challenge for college teams.",
+  description: DESCRIPTION,
+  applicationName: "Acumen",
+  openGraph: { type: "website", siteName: "Acumen", title: "Acumen", description: DESCRIPTION, url: "/", locale: "en_IN" },
+  twitter: { card: "summary_large_image", title: "Acumen", description: DESCRIPTION },
+  formatDetection: { telephone: false },
 };
+
+export const viewport: Viewport = { themeColor: "#2563eb", width: "device-width", initialScale: 1 };
 
 export const dynamic = "force-dynamic";
 

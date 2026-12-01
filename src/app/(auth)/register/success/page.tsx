@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { getContent } from "@/lib/content";
 import { Card, Container, cls } from "@/components/ui";
+import { ClearDraft } from "../clear-draft";
 
 export const metadata = { title: "Registration complete · Acumen" };
 
@@ -29,6 +30,7 @@ export default async function RegisterSuccess({ searchParams }: { searchParams: 
           )}
           <Link href="/login" className={`${cls.btn} ${cls.secondary} w-full`}>Log in to your dashboard</Link>
           <p className="text-xs text-muted">Log in with the captain&apos;s email and the password you just set.</p>
+          <ClearDraft />
         </div>
       </Card>
     </Container>

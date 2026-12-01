@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getContent, registrationOpen } from "@/lib/content";
 import { computeLeaderboard } from "@/lib/scoring";
-import { effectiveStatus, entryBlocker, teamStatus, TEAM_STATUS_LABEL, TYPE_LABEL } from "@/lib/rounds";
+import { canSeeRound, entryBlocker, isTestTeam, teamRoundStatus, teamStatus, TEAM_STATUS_LABEL, TYPE_LABEL } from "@/lib/rounds";
 import { fileUrl } from "@/lib/files";
 import { Alert, Badge, Card, Container, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
 import { ReceiptForm, RenameTeamForm } from "./team-forms";
@@ -34,13 +34,15 @@ export default async function Dashboard() {
   const locked = !registrationOpen(content);
   const status = teamStatus(team, team.members.length);
 
-  const [rounds, attempts, submissions, qualifications, announcements] = await Promise.all([
-    db.round.findMany({ where: { status: { not: "DRAFT" } }, orderBy: { order: "asc" } }),
+  const [allRounds, attempts, submissions, qualifications, announcements] = await Promise.all([
+    db.round.findMany({ orderBy: { order: "asc" } }),
     db.attempt.findMany({ where: { teamId: team.id } }),
     db.submission.findMany({ where: { teamId: team.id }, orderBy: { version: "desc" } }),
     db.qualification.findMany({ where: { teamId: team.id } }),
     db.announcement.findMany({ where: { active: true }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, message: true } }),
   ]);
+  // Teams only see rounds the organisers have opened, plus any they were given test access to.
+  const rounds = allRounds.filter((r) => canSeeRound(r, team.id));
   const published = rounds.filter((r) => r.resultsPublished);
   const board = published.length ? await computeLeaderboard() : null;
   const myRow = board?.rows.find((r) => r.teamId === team.id);
@@ -50,7 +52,7 @@ export default async function Dashboard() {
   for (const r of rounds) {
     const qualified = qualifications.some((q) => q.roundId === r.id);
     const done = attempts.some((a) => a.roundId === r.id && a.submittedAt) || submissions.some((s) => s.roundId === r.id);
-    if (effectiveStatus(r) === "LIVE" && !done && !entryBlocker({ round: r, status, qualified })) {
+    if (teamRoundStatus(r, team.id) === "LIVE" && !done && !entryBlocker({ round: r, teamId: team.id, status, qualified })) {
       notes.push({ id: `live:${r.id}`, kind: "live", title: `${r.name} is live`, body: "Open the round to take part.", href: `/rounds/${r.id}`, hrefLabel: "Open round" });
     }
   }
@@ -91,9 +93,9 @@ export default async function Dashboard() {
           <Card title="Rounds">
             <div className="divide-y divide-line">
               {rounds.map((r) => {
-                const st = effectiveStatus(r);
+                const st = teamRoundStatus(r, team.id);
                 const qualified = qualifications.some((q) => q.roundId === r.id);
-                const blocker = entryBlocker({ round: r, status, qualified });
+                const blocker = entryBlocker({ round: r, teamId: team.id, status, qualified });
                 const attempt = attempts.find((a) => a.roundId === r.id);
                 const sub = submissions.find((s) => s.roundId === r.id);
                 const done = attempt?.submittedAt || sub;
@@ -108,12 +110,14 @@ export default async function Dashboard() {
                     </div>
                     <div className="flex items-center gap-2">
                       {done && <Badge tone="green">{r.type === "SUBMISSION" ? `Submitted v${sub?.version}` : r.type === "MANUAL" ? "Marked done" : r.type === "QUIZ" ? "Played" : "Submitted"}</Badge>}
+                      {isTestTeam(r, team.id) && <Badge tone="brand">Test access</Badge>}
                       <Badge tone={statusTone(st)}>{st.toLowerCase()}</Badge>
                       <Link href={`/rounds/${r.id}`} className={`${cls.btn} ${cls.secondary} px-3 py-1.5`}>Open</Link>
                     </div>
                   </div>
                 );
               })}
+              {rounds.length === 0 && <p className="py-3 text-sm text-muted">No rounds are open yet. They appear here as the organisers open them.</p>}
             </div>
           </Card>
 

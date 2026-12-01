@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db, audit } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { effectiveStatus, entryBlocker, isHttpsUrl, MAX_SUBMISSION_LINKS, submissionSettings, teamStatus } from "@/lib/rounds";
+import { entryBlocker, isHttpsUrl, MAX_SUBMISSION_LINKS, submissionSettings, teamRoundStatus, teamStatus } from "@/lib/rounds";
 import type { FormState } from "./auth";
 
 /** Loads the round + caller's team and checks the team may play it right now. */
@@ -15,7 +15,7 @@ async function roundContext(roundId: string) {
   if (!round) throw new Error("Round not found.");
   const status = teamStatus(team, team.members.length);
   const qualified = !!(await db.qualification.findUnique({ where: { roundId_teamId: { roundId, teamId: team.id } } }));
-  const blocker = entryBlocker({ round, status, qualified });
+  const blocker = entryBlocker({ round, teamId: team.id, status, qualified });
   return { user, team, round, blocker };
 }
 
@@ -36,7 +36,7 @@ export async function setRoundDone(_: FormState, fd: FormData): Promise<FormStat
   const { user, team, round, blocker } = ctx;
   if (round.type !== "MANUAL") return { error: "Not an off-platform round." };
   if (blocker) return { error: blocker };
-  const st = effectiveStatus(round);
+  const st = teamRoundStatus(round, team.id);
   if (st === "DRAFT" || st === "UPCOMING") return { error: "This round is not open yet." };
   const existing = await db.attempt.findUnique({ where: { roundId_teamId: { roundId, teamId: team.id } } });
   if (existing?.manualScore != null) return { error: "Marks have been entered, so this can no longer be changed." };
@@ -72,7 +72,7 @@ export async function submitLinks(_: FormState, fd: FormData): Promise<FormState
   if (round.type !== "SUBMISSION") return { error: "Not a submission round." };
   if (blocker) return { error: blocker };
   const rules = submissionSettings(round);
-  const st = effectiveStatus(round);
+  const st = teamRoundStatus(round, team.id);
   const isLate = st === "CLOSED";
   if (st === "UPCOMING" || st === "DRAFT") return { error: "This round is not open yet." };
   if (isLate && !rules.allowLate) return { error: "The deadline has passed." };
