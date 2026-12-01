@@ -8,6 +8,7 @@ import { effectiveStatus, entryBlocker, teamStatus, TEAM_STATUS_LABEL, TYPE_LABE
 import { fileUrl } from "@/lib/files";
 import { Alert, Badge, Card, Container, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
 import { ReceiptForm, RenameTeamForm } from "./team-forms";
+import { WhatsAppNotice } from "./whatsapp-notice";
 
 export const metadata = { title: "Dashboard · Acumen" };
 
@@ -52,6 +53,7 @@ export default async function Dashboard() {
       {status === "PAYMENT_REJECTED" && (
         <div className="mb-6"><Alert tone="red">The organisers rejected your payment receipt, so rounds are locked. Attach a new receipt under Payment.</Alert></div>
       )}
+      {content.community && status !== "PAYMENT_REJECTED" && <WhatsAppNotice link={content.community} userId={user.id} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -113,6 +115,9 @@ export default async function Dashboard() {
               ))}
             </ul>
             <p className="mt-3 text-xs text-muted">The team logs in with the captain&apos;s email. To change a member, contact the organisers.</p>
+            {content.community && (
+              <p className="mt-3 text-sm"><a href={content.community} target="_blank" rel="noopener noreferrer" className={cls.ghost}>Join the WhatsApp group</a></p>
+            )}
             {isLead && !locked && (
               <details className="mt-4">
                 <summary className="cursor-pointer text-sm font-medium text-brand">Rename team</summary>

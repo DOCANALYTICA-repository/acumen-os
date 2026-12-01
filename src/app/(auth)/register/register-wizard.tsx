@@ -246,13 +246,23 @@ function PaymentStep({ payment, values, patch }: { payment: PaymentInfo; values:
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-line bg-surface p-4 text-sm">
-        <div className="font-semibold text-ink">Registration fee: {payment.fee}</div>
-        {payment.instructions && <p className="mt-1 whitespace-pre-line text-muted">{payment.instructions}</p>}
-        {payment.link && (
-          <a href={payment.link} target="_blank" rel="noopener noreferrer" className={`${cls.btn} ${cls.primary} mt-3`}>
-            Open payment portal <ExternalLink className="h-4 w-4" />
-          </a>
-        )}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-ink">Registration fee: {payment.fee}</div>
+            {payment.instructions && <p className="mt-1 whitespace-pre-line text-muted">{payment.instructions}</p>}
+            {payment.link && (
+              <a href={payment.link} target="_blank" rel="noopener noreferrer" className={`${cls.btn} ${cls.primary} mt-3`}>
+                Open payment portal <ExternalLink className="h-4 w-4" />
+              </a>
+            )}
+          </div>
+          {/* QR for the same portal, so people on a laptop can pay from their phone. */}
+          <figure className="mx-auto shrink-0 text-center sm:mx-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/payment-qr.png" alt="QR code for the payment portal" width={144} height={144} className="h-36 w-36 rounded-xl border border-line bg-white p-2 [image-rendering:pixelated]" />
+            <figcaption className="mt-1 text-xs text-muted">Scan to pay</figcaption>
+          </figure>
+        </div>
       </div>
 
       {payment.steps.length > 0 && (
