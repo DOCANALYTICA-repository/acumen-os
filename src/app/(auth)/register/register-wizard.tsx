@@ -9,6 +9,7 @@ import { checkTeamName } from "@/app/actions/team";
 import { Alert, Field, cls } from "@/components/ui";
 import { memberSchema, receiptError, registrationSchema, SOURCES, teamNameSchema, YEARS, type MemberInput } from "@/lib/registration";
 import { shrinkImage } from "@/lib/shrink-image";
+import { isStaleDeployError, reloadForNewDeploy } from "@/lib/stale-deploy";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 
 const STEPS = ["Team", "Members", "Login", "Payment", "Review"] as const;
@@ -28,15 +29,22 @@ type Values = {
   consent: boolean;
 };
 
+type SubmitState = (NonNullable<FormState> & { stale?: boolean }) | undefined;
+
+const STALE_MESSAGE =
+  "Acumen was updated while you were filling this in, so this page needs a reload. Reload the page: your details are saved on this device, and you'll only need to enter the password again.";
+
 /**
  * Sends the registration. If the request itself fails (mobile data drops mid-upload, the server has a hiccup), the
- * form stays put with a retry message instead of the whole page turning into the error screen. The success
- * redirect also arrives as a thrown error, so Next's own errors are rethrown.
+ * form stays put with a retry message instead of the whole page turning into the error screen. If the site was
+ * redeployed after this page loaded, the old form can't be submitted at all, so the wizard reloads the page instead.
+ * The success redirect also arrives as a thrown error, so Next's own errors are rethrown.
  */
-async function submitRegistration(prev: FormState, fd: FormData): Promise<FormState> {
+async function submitRegistration(prev: SubmitState, fd: FormData): Promise<SubmitState> {
   try {
     return await registerTeam(prev, fd);
   } catch (e) {
+    if (isStaleDeployError(e)) return { error: STALE_MESSAGE, stale: true };
     unstable_rethrow(e);
     return { error: "We couldn't reach the server, so your team isn't registered yet. Check your internet connection and tap Complete registration again. Everything you entered is still here." };
   }
@@ -59,7 +67,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
   });
   const [error, setError] = useState<string | null>(null);
   const [nameCheck, setNameCheck] = useState<{ ok: boolean; message: string } | null>(null);
-  const [state, formAction, submitting] = useActionState<FormState, FormData>(submitRegistration, undefined);
+  const [state, formAction, submitting] = useActionState<SubmitState, FormData>(submitRegistration, undefined);
   // False until the saved draft has been checked, so an empty form never overwrites it.
   const [loaded, setLoaded] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -113,6 +121,18 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
   // Server rejected (duplicate email/name, closed…): show it on the review step.
   useEffect(() => {
     if (state?.error) setError(state.error);
+  }, [state]);
+
+  // Page is from before the latest deploy: save progress now (not after the usual typing delay), then reload into
+  // the new version, where the draft is restored. If a reload already happened in the last minute the message stays
+  // up instead, so a persistent fault can't loop the page.
+  useEffect(() => {
+    if (!state?.stale) return;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password, passwordConfirm, ...rest } = values;
+    void saveDraft({ ...rest, step }).then(() => reloadForNewDeploy());
+    // Only when a stale result arrives, not on later edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   // Live team-name availability.

@@ -1,5 +1,7 @@
 "use client";
 
+import { isStaleDeployError } from "@/lib/stale-deploy";
+
 /**
  * Last resort when the root layout itself fails (e.g. the database is unreachable): replaces the whole document,
  * so it can't use the site's layout or stylesheet and styles itself inline.
@@ -16,7 +18,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           </p>
           <button
             type="button"
-            onClick={reset}
+            onClick={isStaleDeployError(error) ? () => window.location.reload() : reset}
             style={{ background: "#2563eb", color: "#fff", border: 0, borderRadius: 12, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
           >
             Try again
