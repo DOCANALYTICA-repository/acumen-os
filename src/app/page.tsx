@@ -28,8 +28,13 @@ export default async function Home() {
     getContent(),
     getCurrentUser(),
     db.round.findMany({ orderBy: { order: "asc" } }),
-    db.team.count({ where: { disqualified: false } }),
-    db.user.findMany({ where: { role: "PARTICIPANT" }, select: { college: true } }),
+    // Public counts are real teams only: no disqualified teams, and no organiser test accounts
+    // (emails on the reserved .test domain, which can never be a real address).
+    db.team.count({ where: { disqualified: false, members: { none: { user: { email: { endsWith: ".test" } } } } } }),
+    db.user.findMany({
+      where: { role: "PARTICIPANT", email: { not: { endsWith: ".test" } }, membership: { is: { team: { is: { disqualified: false } } } } },
+      select: { college: true },
+    }),
   ]);
   const assets = await db.asset.findMany({ where: user ? {} : { visibility: "PUBLIC" }, orderBy: { createdAt: "desc" }, take: 6 });
   const classes = new Set(participants.map((p) => p.college.trim().toLowerCase()).filter(Boolean)).size;
