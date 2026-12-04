@@ -1,5 +1,6 @@
 import { db, parseJson } from "@/lib/db";
 import { teamStatus } from "@/lib/rounds";
+import { countedParticipant, countedTeam } from "@/lib/test-accounts";
 import { computeLeaderboard, isQuizAnswerCorrect, type QuizAnswer } from "@/lib/scoring";
 import { Card, PageHeader, Stat, cls, DownloadLink } from "@/components/ui";
 import { Bars, Funnel, GroupedBars, Trend } from "./charts";
@@ -17,8 +18,9 @@ const day = (d: Date) => new Date(d.getTime() + 330 * 60_000).toISOString().slic
 
 export default async function Analytics() {
   const [users, teams, rounds, attempts, submissions, assignments, scores] = await Promise.all([
-    db.user.findMany({ where: { role: "PARTICIPANT" }, include: { membership: true } }),
-    db.team.findMany({ include: { _count: { select: { members: true } } } }),
+    // Registration numbers leave out organiser test accounts (.test emails) and disqualified teams.
+    db.user.findMany({ where: countedParticipant, include: { membership: true } }),
+    db.team.findMany({ where: countedTeam, include: { _count: { select: { members: true } } } }),
     db.round.findMany({ orderBy: { order: "asc" }, include: { questions: { orderBy: { order: "asc" } } } }),
     db.attempt.findMany(),
     db.submission.findMany({ select: { roundId: true, teamId: true, isLate: true } }),
@@ -89,7 +91,7 @@ export default async function Analytics() {
 
   return (
     <>
-      <PageHeader title="Analytics" subtitle="Registrations and team performance, live from the database" actions={<DownloadLink href="/api/admin/export/leaderboard">Export leaderboard</DownloadLink>} />
+      <PageHeader title="Analytics" subtitle="Registrations and team performance, live from the database. Test accounts and disqualified teams are not counted." actions={<DownloadLink href="/api/admin/export/leaderboard">Export leaderboard</DownloadLink>} />
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Registrations</h2>
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">

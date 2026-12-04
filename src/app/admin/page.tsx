@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { effectiveStatus, teamStatus } from "@/lib/rounds";
+import { countedParticipant, countedTeam } from "@/lib/test-accounts";
 import { Badge, Card, PageHeader, Stat, cls, fmtDate, statusTone } from "@/components/ui";
 
 export const metadata = { title: "Admin · Acumen" };
 
 export default async function AdminHome() {
-  const [users, teams, rounds, assignments, scores, logs] = await Promise.all([
+  // Headline numbers leave out organiser test accounts (.test emails) and disqualified teams.
+  const [users, allUsers, teams, rounds, assignments, scores, logs] = await Promise.all([
+    db.user.count({ where: countedParticipant }),
     db.user.count({ where: { role: "PARTICIPANT" } }),
-    db.team.findMany({ include: { _count: { select: { members: true } } } }),
+    db.team.findMany({ where: countedTeam, include: { _count: { select: { members: true } } } }),
     db.round.findMany({ orderBy: { order: "asc" }, include: { _count: { select: { attempts: true, submissions: true } } } }),
     db.judgeAssignment.findMany(),
     db.score.findMany({ select: { roundId: true, teamId: true, judgeId: true } }),
@@ -16,7 +19,7 @@ export default async function AdminHome() {
   ]);
   const statuses = teams.map((t) => teamStatus(t, t._count.members));
   const today = new Date(Date.now() - 86_400_000);
-  const newToday = await db.user.count({ where: { role: "PARTICIPANT", createdAt: { gte: today } } });
+  const newToday = await db.user.count({ where: { AND: [countedParticipant, { createdAt: { gte: today } }] } });
   const pendingJudging = assignments.filter((a) => !scores.some((x) => x.roundId === a.roundId && x.teamId === a.teamId && x.judgeId === a.judgeId)).length;
 
   const txns = teams.map((t) => t.transactionId).filter(Boolean);
@@ -26,7 +29,7 @@ export default async function AdminHome() {
     <>
       <PageHeader title="Dashboard" subtitle="Today at a glance" />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Stat label="Participants" value={users} hint={`+${newToday} in the last 24 h`} />
+        <Stat label="Participants" value={users} hint={`+${newToday} in the last 24 h${allUsers > users ? ` · ${allUsers - users} test/disqualified not counted` : ""}`} />
         <Stat label="Teams" value={teams.length} hint={`${statuses.filter((s) => s === "INCOMPLETE").length} incomplete`} />
         <Stat label="Paid teams" value={statuses.filter((s) => s === "PAID").length} hint={`${statuses.filter((s) => s === "COMPLETE").length} awaiting payment`} />
         <Stat label="Pending judging" value={pendingJudging} hint="assignments without scores" />

@@ -12,6 +12,7 @@ import { CountUp } from "@/components/count-up";
 import { RoundsJourney } from "@/components/rounds-journey";
 import { Faq } from "@/components/faq";
 import { BrandLogo } from "@/components/logo";
+import { countedTeam } from "@/lib/test-accounts";
 
 function SectionHeading({ eyebrow, title, description, center = false }: { eyebrow: string; title: React.ReactNode; description?: string; center?: boolean }) {
   return (
@@ -30,7 +31,7 @@ export default async function Home() {
     db.round.findMany({ orderBy: { order: "asc" } }),
     // Public counts are real teams only: no disqualified teams, and no organiser test accounts
     // (emails on the reserved .test domain, which can never be a real address).
-    db.team.count({ where: { disqualified: false, members: { none: { user: { email: { endsWith: ".test" } } } } } }),
+    db.team.count({ where: countedTeam }),
     db.user.findMany({
       where: { role: "PARTICIPANT", email: { not: { endsWith: ".test" } }, membership: { is: { team: { is: { disqualified: false } } } } },
       select: { college: true },
