@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Check, Compass, Crown, ExternalLink } from "lucide-react";
 import { registerTeam, type FormState } from "@/app/actions/auth";
 import { checkTeamName } from "@/app/actions/team";
@@ -27,7 +28,21 @@ type Values = {
   consent: boolean;
 };
 
-export type PaymentInfo = { fee: string; instructions: string; link: string; steps: string[] };
+/**
+ * Sends the registration. If the request itself fails (mobile data drops mid-upload, the server has a hiccup), the
+ * form stays put with a retry message instead of the whole page turning into the error screen. The success
+ * redirect also arrives as a thrown error, so Next's own errors are rethrown.
+ */
+async function submitRegistration(prev: FormState, fd: FormData): Promise<FormState> {
+  try {
+    return await registerTeam(prev, fd);
+  } catch (e) {
+    unstable_rethrow(e);
+    return { error: "We couldn't reach the server, so your team isn't registered yet. Check your internet connection and tap Complete registration again. Everything you entered is still here." };
+  }
+}
+
+export type PaymentInfo ={ fee: string; instructions: string; link: string; steps: string[] };
 
 export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; eventName: string }) {
   const [step, setStep] = useState(0);
@@ -44,7 +59,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
   });
   const [error, setError] = useState<string | null>(null);
   const [nameCheck, setNameCheck] = useState<{ ok: boolean; message: string } | null>(null);
-  const [state, formAction, submitting] = useActionState<FormState, FormData>(registerTeam, undefined);
+  const [state, formAction, submitting] = useActionState<FormState, FormData>(submitRegistration, undefined);
   // False until the saved draft has been checked, so an empty form never overwrites it.
   const [loaded, setLoaded] = useState(false);
   const [restored, setRestored] = useState(false);

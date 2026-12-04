@@ -49,7 +49,7 @@ export async function registerTeam(_: FormState, formData: FormData): Promise<Fo
 
   const emails = d.members.map((m) => m.email);
   const taken = await db.user.findMany({ where: { email: { in: emails } }, select: { email: true } });
-  if (taken.length) return { error: `${taken.map((t) => t.email).join(" and ")} ${taken.length > 1 ? "are" : "is"} already registered. Each person can be in one team only.` };
+  if (taken.length) return { error: `${taken.map((t) => t.email).join(" and ")} ${taken.length > 1 ? "are" : "is"} already registered. Each person can be in one team only. If you just tapped Complete registration, your team may already be in: try logging in.` };
   const names = await db.team.findMany({ select: { name: true } });
   if (names.some((t) => t.name.toLowerCase() === d.teamName.toLowerCase())) return { error: "That team name is taken." };
 
