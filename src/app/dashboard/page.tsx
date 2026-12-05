@@ -8,7 +8,7 @@ import { computeLeaderboard } from "@/lib/scoring";
 import { canSeeRound, entryBlocker, isTestTeam, teamRoundStatus, teamStatus, TEAM_STATUS_LABEL, TYPE_LABEL } from "@/lib/rounds";
 import { fileUrl } from "@/lib/files";
 import { Alert, Badge, Card, Container, PageHeader, cls, fmtDate, statusTone } from "@/components/ui";
-import { ReceiptForm, RenameTeamForm } from "./team-forms";
+import { ChangePasswordForm, ReceiptForm, RenameTeamForm } from "./team-forms";
 import { Notifications, type Note } from "./notifications";
 import { AutoRefresh } from "@/components/sound";
 
@@ -176,7 +176,7 @@ export default async function Dashboard() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted">Each of you logs in with your own email and the captain&apos;s password. In the simulation the captain makes the moves and the teammate&apos;s screen is view only. To change a member, contact the organisers.</p>
+            <p className="mt-3 text-xs text-muted">Each of you logs in with your own email. You start with the captain&apos;s password, and either of you can change your own below. In the simulation the captain makes the moves and the teammate&apos;s screen is view only. To change a member, contact the organisers.</p>
             {content.community && (
               <p className="mt-3 text-sm"><a href={content.community} target="_blank" rel="noopener noreferrer" className={cls.ghost}>Join the WhatsApp group</a></p>
             )}
@@ -186,6 +186,11 @@ export default async function Dashboard() {
                 <div className="mt-3"><RenameTeamForm current={team.name} /></div>
               </details>
             )}
+            <details className="mt-4">
+              <summary className="cursor-pointer text-sm font-medium text-brand">Change my password</summary>
+              <p className="mt-2 text-xs text-muted">Changes only your own login ({user.email}). Forgot it? Ask an organiser to reset it.</p>
+              <div className="mt-3"><ChangePasswordForm /></div>
+            </details>
           </Card>
 
           <Card title="Payment" accent="teal">

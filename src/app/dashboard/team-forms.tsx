@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { checkTeamName, renameTeam, reuploadReceipt } from "@/app/actions/team";
+import { changeOwnPassword, checkTeamName, renameTeam, reuploadReceipt } from "@/app/actions/team";
 import type { FormState } from "@/app/actions/auth";
 import { Alert, Field, cls } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -37,6 +37,20 @@ export function RenameTeamForm({ current }: { current: string }) {
       <Result state={state} />
       <TeamNameInput defaultValue={current} />
       <SubmitButton variant="secondary">Rename</SubmitButton>
+    </form>
+  );
+}
+
+/** Changes the password for the signed-in member's own login only. */
+export function ChangePasswordForm() {
+  const [state, action] = useActionState<FormState, FormData>(changeOwnPassword, undefined);
+  return (
+    <form action={action} className="space-y-3">
+      <Result state={state} />
+      <Field label="Current password"><input name="currentPassword" type="password" required autoComplete="current-password" className={cls.input} /></Field>
+      <Field label="New password" hint="At least 8 characters"><input name="newPassword" type="password" required minLength={8} autoComplete="new-password" className={cls.input} /></Field>
+      <Field label="Confirm new password"><input name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" className={cls.input} /></Field>
+      <SubmitButton variant="secondary" pendingText="Saving…">Change password</SubmitButton>
     </form>
   );
 }

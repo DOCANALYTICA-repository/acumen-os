@@ -8,7 +8,7 @@ import { getContent, saveContent, type SiteContent } from "@/lib/content";
 import { isHttpsUrl, manualSettings, TEAM_SIZE, testTeamIds, type ManualSettings, type SubmissionSettings } from "@/lib/rounds";
 import { computeLeaderboard, rankByRound } from "@/lib/scoring";
 import { MAX_GUESS_POINTS, parseGuess } from "@/lib/live-quiz-types";
-import { memberSchema } from "@/lib/registration";
+import { memberSchema, teamNameSchema } from "@/lib/registration";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const n = (fd: FormData, k: string, fallback = 0) => {
@@ -262,6 +262,20 @@ export async function saveTeamNote(fd: FormData) {
   refresh("/admin/teams");
 }
 
+/** Organisers can rename any team at any time (registration-closed lock only applies to captains). */
+export async function adminRenameTeam(fd: FormData) {
+  const admin = await requireAdmin();
+  const team = await db.team.findUniqueOrThrow({ where: { id: s(fd, "teamId") } });
+  const parsed = teamNameSchema.safeParse(s(fd, "name"));
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  if (parsed.data === team.name) return;
+  const all = await db.team.findMany({ select: { id: true, name: true } });
+  if (all.some((t) => t.id !== team.id && t.name.toLowerCase() === parsed.data.toLowerCase())) throw new Error(`"${parsed.data}" is already taken by another team.`);
+  await db.team.update({ where: { id: team.id }, data: { name: parsed.data } });
+  await audit(admin.id, "team.admin_rename", `${team.name} -> ${parsed.data}`);
+  refresh("/admin/teams", "/dashboard");
+}
+
 /** Validated member fields from an admin form, or throws with a readable message. */
 function memberFromForm(fd: FormData) {
   const parsed = memberSchema.safeParse({ fullName: s(fd, "fullName"), email: s(fd, "email"), phone: s(fd, "phone"), college: s(fd, "college"), year: s(fd, "year") });
@@ -274,7 +288,7 @@ async function assertEmailFree(email: string, exceptUserId?: string) {
   if (other && other.id !== exceptUserId) throw new Error(`${email} is already used by another account.`);
 }
 
-/** Edit a member in place (also how organisers replace a teammate). A new password is the team's: both members get it. */
+/** Edit a member in place (also how organisers replace a teammate). A new password resets this member's login only. */
 export async function adminUpdateMember(fd: FormData) {
   const admin = await requireAdmin();
   const m = await db.teamMember.findUniqueOrThrow({ where: { id: s(fd, "memberId") }, include: { team: true } });
@@ -283,11 +297,7 @@ export async function adminUpdateMember(fd: FormData) {
   const password = s(fd, "newPassword");
   if (password && password.length < 8) throw new Error("The new password must be at least 8 characters.");
   await db.user.update({ where: { id: m.userId }, data });
-  if (password) {
-    const passwordHash = await hashPassword(password);
-    const memberIds = (await db.teamMember.findMany({ where: { teamId: m.teamId }, select: { userId: true } })).map((x) => x.userId);
-    await db.user.updateMany({ where: { id: { in: memberIds } }, data: { passwordHash } });
-  }
+  if (password) await db.user.update({ where: { id: m.userId }, data: { passwordHash: await hashPassword(password) } });
   await audit(admin.id, "team.admin_edit_member", `${m.team.name}:${data.email}${password ? " (password reset)" : ""}`);
   refresh("/admin/teams");
 }

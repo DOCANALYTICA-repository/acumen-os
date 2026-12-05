@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { db, audit } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { hashPassword, requireRole, verifyPassword } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { getContent, registrationOpen } from "@/lib/content";
 import { deleteStoredFile, saveUpload } from "@/lib/files";
 import { receiptError, teamNameSchema } from "@/lib/registration";
@@ -43,6 +44,24 @@ export async function renameTeam(_: FormState, fd: FormData): Promise<FormState>
   } catch (e) {
     return { error: (e as Error).message };
   }
+}
+
+/**
+ * Any member (captain or teammate) changes the password for their own login. The other member's login is untouched,
+ * so a teammate can stop sharing the captain's password without locking the captain out.
+ */
+export async function changeOwnPassword(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireRole("PARTICIPANT");
+  if (!(await checkRateLimit("change-password", user.id, 10, 3600))) return { error: "Too many attempts. Please try again in an hour." };
+  const current = String(fd.get("currentPassword") ?? "");
+  const next = String(fd.get("newPassword") ?? "");
+  const confirm = String(fd.get("confirmPassword") ?? "");
+  if (!(await verifyPassword(current, user.passwordHash))) return { error: "Your current password is wrong." };
+  if (next.length < 8) return { error: "The new password must be at least 8 characters." };
+  if (next !== confirm) return { error: "The two new passwords don't match." };
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
+  await audit(user.id, "user.change_password", user.email);
+  return { ok: "Password changed. Use the new one next time you log in." };
 }
 
 /** After an organiser rejects a receipt, the captain attaches a new one; the team is active again straight away. */

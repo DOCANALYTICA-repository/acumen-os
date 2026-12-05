@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { TEAM_SIZE, teamStatus, TEAM_STATUS_LABEL, type TeamStatus } from "@/lib/rounds";
 import { fileUrl } from "@/lib/files";
-import { adminAddMember, adminRemoveMember, adminUpdateMember, saveTeamNote, setPaymentStatus, toggleDisqualify } from "@/app/actions/admin";
+import { adminAddMember, adminRenameTeam, adminRemoveMember, adminUpdateMember, saveTeamNote, setPaymentStatus, toggleDisqualify } from "@/app/actions/admin";
 import { YEARS } from "@/lib/registration";
 import { Badge, Card, Field, PageHeader, cls, fmtDate, statusTone, DownloadLink } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -70,6 +70,14 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
                   {dup && <Badge tone="red">Duplicate txn ID</Badge>}
                 </div>
                 <div className="mt-1 text-xs text-muted">Registered {fmtDate(t.createdAt)} · {t.members.length}/{TEAM_SIZE} members</div>
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-xs font-medium text-brand">Rename team</summary>
+                  <form action={adminRenameTeam} className="mt-2 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="teamId" value={t.id} />
+                    <input name="name" required minLength={3} maxLength={30} defaultValue={t.name} aria-label={`New name for ${t.name}`} className={`${cls.input} w-56`} />
+                    <SubmitButton variant="secondary" className="px-2 py-1 text-xs">Save name</SubmitButton>
+                  </form>
+                </details>
               </div>
               <div className="flex flex-wrap gap-2">
                 {t.paymentStatus !== "PAID" && t.paymentScreenshot && (
@@ -97,7 +105,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
                           <form action={adminUpdateMember} className="mt-2 w-[min(80vw,26rem)] space-y-2">
                             <input type="hidden" name="memberId" value={m.id} />
                             <MemberFields d={m.user} />
-                            {m.isLead && <Field label="New password (optional)" hint="Sets the team's login password (both members); tell them privately"><input name="newPassword" type="password" minLength={8} autoComplete="new-password" className={cls.input} /></Field>}
+                            <Field label="New password (optional)" hint={`Resets ${m.isLead ? "the captain's" : "this teammate's"} login only; tell them privately`}><input name="newPassword" type="password" minLength={8} autoComplete="new-password" className={cls.input} /></Field>
                             <SubmitButton variant="secondary" className="px-2 py-1 text-xs">Save member</SubmitButton>
                           </form>
                         </details>
