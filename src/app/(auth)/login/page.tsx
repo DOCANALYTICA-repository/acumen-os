@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Card, Container } from "@/components/ui";
-import { LoginForm } from "../auth-forms";
+import { ForgotPasswordForm, LoginForm } from "../auth-forms";
 import { StaffLoginForm } from "../staff-login-form";
 
 export const metadata = { title: "Log in · Acumen" };
@@ -10,7 +10,9 @@ export const metadata = { title: "Log in · Acumen" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ as?: string }> }) {
   const user = await getCurrentUser();
   if (user) redirect(user.role === "ADMIN" ? "/admin" : user.role === "JUDGE" ? "/judge" : "/dashboard");
-  const staff = (await searchParams).as === "staff";
+  const as = (await searchParams).as;
+  const staff = as === "staff";
+  const reset = as === "reset";
   const tab = (active: boolean) =>
     `rounded-full px-4 py-2 text-center text-sm font-semibold transition ${active ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink"}`;
   return (
@@ -25,6 +27,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <h1 className="mb-1 text-2xl font-bold text-ink">Staff sign in</h1>
             <p className="mb-6 text-sm text-muted">For organisers and judges invited by an Acumen admin.</p>
             <StaffLoginForm />
+          </>
+        ) : reset ? (
+          <>
+            <h1 className="mb-1 text-2xl font-bold text-ink">Forgot your password?</h1>
+            <p className="mb-6 text-sm text-muted">We&apos;ll email you a code. Then you set a new password, so have one ready and remember it.</p>
+            <ForgotPasswordForm />
           </>
         ) : (
           <>

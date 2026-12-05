@@ -14,7 +14,8 @@ import { AutoRefresh } from "@/components/sound";
 
 export const metadata = { title: "Dashboard · Acumen" };
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
+  const justReset = (await searchParams).reset === "1";
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin");
   if (user.role === "JUDGE") redirect("/judge");
@@ -96,6 +97,9 @@ export default async function Dashboard() {
         subtitle={<>{isLead ? "Captain" : "Member"} · <Badge tone={statusTone(status)}>{TEAM_STATUS_LABEL[status]}</Badge></>}
       />
 
+      {justReset && (
+        <div className="mb-6"><Alert tone="green">Your new password is saved and you&apos;re logged in. Remember it: use it with {user.email} next time.</Alert></div>
+      )}
       {status === "PAYMENT_REJECTED" && (
         <div className="mb-6"><Alert tone="red">The organisers rejected your payment receipt, so rounds are locked. Attach a new receipt under Payment.</Alert></div>
       )}

@@ -8,6 +8,7 @@ import { getContent, registrationOpen } from "@/lib/content";
 import { deleteStoredFile, saveUpload } from "@/lib/files";
 import { receiptError, registrationSchema } from "@/lib/registration";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { sendEmailCode, verifyEmailCode } from "@/lib/email-code";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -94,4 +95,49 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 export async function logout() {
   await destroySession();
   redirect("/");
+}
+
+// ---------------- Forgot password (email code, same system as staff sign-in) ----------------
+
+export type ResetState = { step: "email" | "code"; email?: string; error?: string; info?: string };
+
+/**
+ * A team member who forgot their password gets a 6-digit code by email, then sets a new password for their own
+ * login and is signed in. Only the requesting member's password changes. The reply is the same whether or not the
+ * email has a team account, so the form can't be used to find out who is registered.
+ */
+export async function forgotPassword(prev: ResetState, fd: FormData): Promise<ResetState> {
+  const intent = String(fd.get("intent") ?? "");
+  const email = (intent === "verify" || intent === "resend" ? prev.email ?? "" : String(fd.get("email") ?? "")).trim().toLowerCase();
+  if (intent === "back") return { step: "email", email };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { step: "email", email, error: "Enter the email you registered with." };
+
+  if (intent === "send" || intent === "resend") {
+    const step = intent === "resend" ? "code" : "email";
+    if (!(await checkRateLimit("reset-code-ip", await clientIp(), 15, 3600)) || !(await checkRateLimit("reset-code", email, 5, 3600)))
+      return { step, email, error: "Too many codes requested. Try again in an hour." };
+    const user = await db.user.findUnique({ where: { email }, select: { role: true } });
+    if (user?.role === "PARTICIPANT") {
+      const sent = await sendEmailCode(email, "reset");
+      if (!sent.ok) return { step, email, error: sent.error };
+    }
+    return { step: "code", email, info: intent === "resend" ? "A new code is on its way. Only the newest code works." : undefined };
+  }
+
+  if (intent !== "verify") return { step: "email", email };
+  const code = String(fd.get("code") ?? "").replace(/\s/g, "");
+  const next = String(fd.get("newPassword") ?? "");
+  const confirm = String(fd.get("confirmPassword") ?? "");
+  if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the 6-digit code from the email." };
+  if (next.length < 8) return { step: "code", email, error: "Your new password must be at least 8 characters." };
+  if (next !== confirm) return { step: "code", email, error: "The two new passwords don't match." };
+  if (!(await checkRateLimit("reset-verify", email, 10, 900))) return { step: "code", email, error: "Too many attempts. Wait 15 minutes and request a new code." };
+  if (!(await verifyEmailCode(email, code, "reset"))) return { step: "code", email, error: "That code is wrong or has expired. Use the newest email, or resend." };
+
+  const user = await db.user.findUnique({ where: { email } });
+  if (!user || user.role !== "PARTICIPANT") return { step: "email", email, error: "That code is wrong or has expired." };
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
+  await db.auditLog.create({ data: { actorId: user.id, action: "user.reset_password", detail: email } });
+  await createSession(user.id, user.role);
+  redirect("/dashboard?reset=1");
 }
