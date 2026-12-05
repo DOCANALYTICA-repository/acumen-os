@@ -263,17 +263,19 @@ export async function saveTeamNote(fd: FormData) {
 }
 
 /** Organisers can rename any team at any time (registration-closed lock only applies to captains). */
-export async function adminRenameTeam(fd: FormData) {
+export async function adminRenameTeam(_: { error?: string; ok?: string } | undefined, fd: FormData): Promise<{ error?: string; ok?: string }> {
   const admin = await requireAdmin();
-  const team = await db.team.findUniqueOrThrow({ where: { id: s(fd, "teamId") } });
+  const team = await db.team.findUnique({ where: { id: s(fd, "teamId") } });
+  if (!team) return { error: "That team no longer exists." };
   const parsed = teamNameSchema.safeParse(s(fd, "name"));
-  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-  if (parsed.data === team.name) return;
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (parsed.data === team.name) return { ok: "Name unchanged." };
   const all = await db.team.findMany({ select: { id: true, name: true } });
-  if (all.some((t) => t.id !== team.id && t.name.toLowerCase() === parsed.data.toLowerCase())) throw new Error(`"${parsed.data}" is already taken by another team.`);
+  if (all.some((t) => t.id !== team.id && t.name.toLowerCase() === parsed.data.toLowerCase())) return { error: `"${parsed.data}" is already taken by another team.` };
   await db.team.update({ where: { id: team.id }, data: { name: parsed.data } });
   await audit(admin.id, "team.admin_rename", `${team.name} -> ${parsed.data}`);
   refresh("/admin/teams", "/dashboard");
+  return { ok: `Renamed to ${parsed.data}.` };
 }
 
 /** Validated member fields from an admin form, or throws with a readable message. */

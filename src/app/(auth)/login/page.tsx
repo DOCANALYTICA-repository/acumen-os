@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ) : (
           <>
             <h1 className="mb-1 text-2xl font-bold text-ink">Welcome back</h1>
-            <p className="mb-6 text-sm text-muted">Teams log in with the captain&apos;s email and the password set at registration.</p>
+            <p className="mb-6 text-sm text-muted">Each team member logs in with their own email and password.</p>
             <LoginForm />
           </>
         )}

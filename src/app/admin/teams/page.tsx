@@ -2,10 +2,11 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { TEAM_SIZE, teamStatus, TEAM_STATUS_LABEL, type TeamStatus } from "@/lib/rounds";
 import { fileUrl } from "@/lib/files";
-import { adminAddMember, adminRenameTeam, adminRemoveMember, adminUpdateMember, saveTeamNote, setPaymentStatus, toggleDisqualify } from "@/app/actions/admin";
+import { adminAddMember, adminRemoveMember, adminUpdateMember, saveTeamNote, setPaymentStatus, toggleDisqualify } from "@/app/actions/admin";
 import { YEARS } from "@/lib/registration";
 import { Badge, Card, Field, PageHeader, cls, fmtDate, statusTone, DownloadLink } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { AdminRenameForm } from "./rename-form";
 
 type MemberDefaults = { fullName: string; email: string; phone: string; college: string; year: string };
 
@@ -72,11 +73,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
                 <div className="mt-1 text-xs text-muted">Registered {fmtDate(t.createdAt)} · {t.members.length}/{TEAM_SIZE} members</div>
                 <details className="mt-1">
                   <summary className="cursor-pointer text-xs font-medium text-brand">Rename team</summary>
-                  <form action={adminRenameTeam} className="mt-2 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="teamId" value={t.id} />
-                    <input name="name" required minLength={3} maxLength={30} defaultValue={t.name} aria-label={`New name for ${t.name}`} className={`${cls.input} w-56`} />
-                    <SubmitButton variant="secondary" className="px-2 py-1 text-xs">Save name</SubmitButton>
-                  </form>
+                  <AdminRenameForm key={t.name} teamId={t.id} current={t.name} />
                 </details>
               </div>
               <div className="flex flex-wrap gap-2">
