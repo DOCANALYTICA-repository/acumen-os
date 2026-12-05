@@ -53,7 +53,7 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
             {round.briefUrl && <a href={round.briefUrl} target="_blank" rel="noreferrer" className={`${cls.ghost} mt-3 inline-block text-sm`}>Open brief</a>}
           </details>
         )}
-        {blocker ? <Alert tone="amber">{blocker}</Alert> : <SimView roundId={round.id} teamId={team.id} resultsPublished={round.resultsPublished} />}
+        {blocker ? <Alert tone="amber">{blocker}</Alert> : <SimView roundId={round.id} teamId={team.id} canAct={!!user.membership?.isLead} resultsPublished={round.resultsPublished} />}
       </Container>
     );
   }

@@ -274,7 +274,11 @@ export async function processOpenCycle(economyId: string, opts: { onlyIfExpired?
         }),
       ),
       db.simMessage.create({
-        data: { economyId, kind: "SYSTEM", body: last ? `Year ${cycle} processed. The simulation is over: final results and awards are in.` : `Year ${cycle} processed. ${cfg.cycleNames[cycle] ?? `Year ${cycle + 1}`} is open.` },
+        data: { economyId, kind: "SYSTEM", body: last
+            ? `Year ${cycle} processed. The simulation is over: final results and awards are in.`
+            : cfg.reviewMinutes
+              ? `Year ${cycle} processed. Year in review for ${cfg.reviewMinutes} minutes, then ${cfg.cycleNames[cycle] ?? `Year ${cycle + 1}`} decisions open.`
+              : `Year ${cycle} processed. ${cfg.cycleNames[cycle] ?? `Year ${cycle + 1}`} is open.` },
       }),
       db.simEconomy.update({
         where: { id: economyId },
@@ -282,7 +286,7 @@ export async function processOpenCycle(economyId: string, opts: { onlyIfExpired?
           market: JSON.stringify(out.market),
           status: last ? "FINISHED" : "OPEN",
           currentCycle: last ? cycle : cycle + 1,
-          cycleEndsAt: last ? null : new Date(Date.now() + cfg.cycleMinutes * 60_000),
+          cycleEndsAt: last ? null : new Date(Date.now() + (cfg.reviewMinutes + cfg.cycleMinutes) * 60_000),
           pausedMs: null,
         },
       }),

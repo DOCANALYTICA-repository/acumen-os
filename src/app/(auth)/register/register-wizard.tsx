@@ -244,7 +244,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
 
       {step === 0 && (
         <div className="space-y-4">
-          <p className="text-sm text-muted">One of you (the captain) registers the whole team of two. The captain&apos;s email and password become the team&apos;s login.</p>
+          <p className="text-sm text-muted">One of you (the captain) registers the whole team of two. You both log in with your own email and the password the captain sets.</p>
           <Field label="Team name" hint="3–30 characters, unique across Acumen">
             <input value={values.teamName} onChange={(e) => patch({ teamName: e.target.value })} maxLength={30} className={cls.input} autoFocus />
             {nameCheck && <span className={`mt-1 block text-xs font-medium ${nameCheck.ok ? "text-emerald-700" : "text-red-600"}`}>{nameCheck.message}</span>}
@@ -261,7 +261,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Full name" hint="As it should appear on certificates"><input value={values.members[i].fullName} onChange={(e) => patchMember(i, { fullName: e.target.value })} className={cls.input} autoComplete={i === 0 ? "name" : "off"} /></Field>
-                <Field label="Email" hint={i === 0 ? "Your team's login" : "For updates; your teammate doesn't log in"}><input type="email" value={values.members[i].email} onChange={(e) => patchMember(i, { email: e.target.value })} className={cls.input} autoComplete={i === 0 ? "email" : "off"} /></Field>
+                <Field label="Email" hint={i === 0 ? "Your login" : "Their login (same password as yours)"}><input type="email" value={values.members[i].email} onChange={(e) => patchMember(i, { email: e.target.value })} className={cls.input} autoComplete={i === 0 ? "email" : "off"} /></Field>
                 <Field label="Phone"><input type="tel" value={values.members[i].phone} onChange={(e) => patchMember(i, { phone: e.target.value })} className={cls.input} placeholder="+91 98xxxxxxxx" /></Field>
                 <Field label="Class" hint="e.g. BBA A"><input value={values.members[i].college} onChange={(e) => patchMember(i, { college: e.target.value })} className={cls.input} placeholder="BBA A" /></Field>
                 <Field label="Year / course">
@@ -287,7 +287,7 @@ export function RegisterWizard({ payment, eventName }: { payment: PaymentInfo; e
 
       {step === 2 && (
         <div className="space-y-4">
-          <p className="break-words text-sm text-muted">The team logs in with <strong className="text-ink">{values.members[0].email || "the captain's email"}</strong> and this password.</p>
+          <p className="break-words text-sm text-muted">You both log in with your own email and this password. Share it with your teammate.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Password" hint="At least 8 characters"><input type="password" value={values.password} onChange={(e) => patch({ password: e.target.value })} className={cls.input} autoComplete="new-password" /></Field>
             <Field label="Confirm password"><input type="password" value={values.passwordConfirm} onChange={(e) => patch({ passwordConfirm: e.target.value })} className={cls.input} autoComplete="new-password" /></Field>

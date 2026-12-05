@@ -3,16 +3,18 @@
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Award as AwardIcon, Gavel, Handshake, LineChart as ChartIcon, Mail, Settings2, Trophy } from "lucide-react";
+import { Award as AwardIcon, BookOpen, CalendarCheck, Eye, FileDown, Gavel, Handshake, LineChart as ChartIcon, Mail, Megaphone, Settings2, Trophy } from "lucide-react";
 import { bidOnLot, buyResearch, proposeContract, respondContract, saveDecision, sendSimMessage, setCompanyName } from "@/app/actions/sim";
 import type { FormState } from "@/app/actions/auth";
 import type { Award } from "@/lib/sim/engine";
 import {
-  DEAL_KINDS, DEFAULT_LEVER_SHARE, LEVERS, cycleName, defaultDecision, inputNeed, leverRef, leverTotal, money, num, pct, roleOf, spotPrice,
+  DEAL_KINDS, DEFAULT_LEVER_SHARE, LEVERS, cycleName, defaultDecision, inputNeed, leverRef, leverTotal, money, num, pct, reviewEndsAt, roleOf, spotPrice,
   type DealKind, type Decision, type EconomyConfig, type FinalMetrics, type MarketState, type VentureResult, type VentureState,
 } from "@/lib/sim/model";
 import { Alert, Badge, Card, cls } from "@/components/ui";
 import { SoundCheck, playSound, useSoundUnlock } from "@/components/sound";
+import { LeverControl, SliderField } from "./sim-controls";
+import { YearInReview } from "./sim-review";
 
 // recharts is large: load it only when the chart is on screen.
 const YearChart = dynamic(() => import("./sim-chart"), { ssr: false, loading: () => <div className="h-full animate-pulse rounded-xl bg-line/30" /> });
@@ -45,6 +47,8 @@ export type WorkspaceData = {
   final: { awards: Award[]; table: (FinalMetrics & { marks: number })[] | null; mine: FinalMetrics | null } | null;
   finalMarks: number | null;
   maxMarks: number;
+  /** Captain: makes the moves. Teammate: sees everything, changes nothing. */
+  canAct: boolean;
 };
 
 function useNow(tickMs = 1000) {
@@ -172,13 +176,44 @@ export function SimWorkspace({ data }: { data: WorkspaceData }) {
       <Card title={cfg.industry}>
         <p className="mb-4 text-sm text-ink/80">{cfg.tagline}</p>
         <Alert tone="blue">The organisers are preparing the setup auction. Keep this page open; the auction opens here by itself.</Alert>
+        <div className="mt-4"><p className="mb-2 text-sm text-ink/80">Read the rule book while you wait: every company, resource, deal and rule is explained.</p><RulebookLinks /></div>
         <div className="mt-4"><SoundCheck /></div>
       </Card>
     );
   }
-  if (status === "AUCTION") return <AuctionScreen data={data} now={now} />;
-  if (status === "READY") return <ReadyScreen data={data} name={name} />;
+  if (status === "AUCTION") return <ViewOnly canAct={data.canAct}><AuctionScreen data={data} now={now} /></ViewOnly>;
+  if (status === "READY") return <ViewOnly canAct={data.canAct}><ReadyScreen data={data} name={name} /></ViewOnly>;
   return <Game data={data} now={now} name={name} inbox={inbox} />;
+}
+
+/** The rule book: readable on screen, and as a PDF to print. */
+function RulebookLinks() {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <a href="/simulation-rulebook.html" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`}><BookOpen className="h-4 w-4" /> Rule book</a>
+      <a href="/Acumen-Simulation-Rulebook.pdf" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`} title="Printable PDF"><FileDown className="h-4 w-4" /> PDF</a>
+    </div>
+  );
+}
+
+function ViewOnlyBanner() {
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-sky-50 px-4 py-3 text-sm text-indigo-950">
+      <Eye className="mt-0.5 h-4 w-4 shrink-0" />
+      <span><strong>View only.</strong> You see everything your team sees, live. Your captain makes the moves: bids, decisions, deals and messages.</span>
+    </div>
+  );
+}
+
+/** Teammate screens: a banner, and every control inside is disabled (the server refuses their actions too). */
+function ViewOnly({ canAct, children }: { canAct: boolean; children: React.ReactNode }) {
+  if (canAct) return <>{children}</>;
+  return (
+    <div>
+      <ViewOnlyBanner />
+      <fieldset disabled className="contents">{children}</fieldset>
+    </div>
+  );
 }
 
 // ---------------- Setup auction ----------------
@@ -327,6 +362,7 @@ function CompanyNameForm({ roundId, current }: { roundId: string; current: strin
 
 const TABS = [
   { key: "overview", label: "Overview", icon: ChartIcon },
+  { key: "review", label: "Year in review", icon: CalendarCheck },
   { key: "decide", label: "Decisions", icon: Settings2 },
   { key: "deals", label: "Deals & messages", icon: Handshake },
   { key: "market", label: "Market & economy", icon: ChartIcon },
@@ -352,7 +388,20 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
   const role = roleOf(cfg, me.roleKey)!;
   const waiting = data.contracts.filter((c) => c.status === "PROPOSED" && c.proposerId !== me.id && (c.sellerId === me.id || c.buyerId === me.id)).length;
   const left = data.cycleEndsAt !== null && now !== null ? data.cycleEndsAt - now : null;
-  const tabs = finished ? [{ key: "results", label: "Results & awards", icon: Trophy }, ...TABS] : [...TABS];
+  // Year-in-review break: the first part of every year after year 1, before decisions open.
+  const opensAt = status === "OPEN" ? reviewEndsAt(cfg, data.currentCycle, data.cycleEndsAt) : null;
+  const inReview = opensAt !== null && now !== null && now < opensAt;
+  // Each break opens on the review once (teams can still look at other tabs).
+  const shownReviewFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (inReview && shownReviewFor.current !== data.currentCycle) {
+      shownReviewFor.current = data.currentCycle;
+      setTab("review");
+    }
+  }, [inReview, data.currentCycle]);
+  const hasHistory = data.history.length > 0;
+  const base = TABS.filter((t) => t.key !== "review" || hasHistory);
+  const tabs = finished ? [{ key: "results", label: "Results & awards", icon: Trophy }, ...base] : base;
 
   return (
     <div className="space-y-4">
@@ -363,13 +412,14 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
         </div>
         {!finished && (
           <div className="text-right">
-            <div className="text-xs text-muted">{status === "PAUSED" ? "Paused" : status === "PROCESSING" ? "Processing…" : "Decisions close in"}</div>
-            <div className={`font-mono text-2xl font-bold tabular-nums ${left !== null && left < 60_000 ? "text-red-600" : "text-ink"}`}>
-              {status === "PAUSED" ? clock(data.pausedMs ?? 0) : left !== null ? clock(left) : "—"}
+            <div className="text-xs text-muted">{status === "PAUSED" ? "Paused" : status === "PROCESSING" ? "Processing…" : inReview ? "Year in review · decisions open in" : "Decisions close in"}</div>
+            <div className={`font-mono text-2xl font-bold tabular-nums ${!inReview && left !== null && left < 60_000 ? "text-red-600" : inReview ? "text-indigo-700" : "text-ink"}`}>
+              {status === "PAUSED" ? clock(data.pausedMs ?? 0) : inReview ? clock(opensAt! - now!) : left !== null ? clock(left) : "—"}
             </div>
           </div>
         )}
         {!finished && <Badge tone={me.decision ? "green" : "amber"}>{me.decision ? `Decision saved ${me.decisionSavedAt ? istTime(me.decisionSavedAt) : ""}` : "No decision yet"}</Badge>}
+        <RulebookLinks />
         {waiting > 0 && <button type="button" onClick={() => setTab("deals")} className={`${cls.btn} ${cls.secondary}`}><Mail className="h-4 w-4" /> {waiting} proposal{waiting === 1 ? "" : "s"} waiting</button>}
       </div>
 
@@ -384,12 +434,16 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
         ))}
       </nav>
 
-      {tab === "results" && finished && <Results data={data} />}
-      {tab === "overview" && <Overview data={data} />}
-      {tab === "decide" && <Decisions data={data} />}
-      {tab === "deals" && <Deals data={data} name={name} newSince={newSince} />}
-      {tab === "market" && <MarketTab data={data} />}
-      {tab === "fin" && <Financials data={data} />}
+      {!data.canAct && <ViewOnlyBanner />}
+      <fieldset disabled={!data.canAct} className="contents">
+        {tab === "results" && finished && <Results data={data} />}
+        {tab === "review" && <YearInReview data={data} opensIn={inReview ? clock(opensAt! - now!) : null} />}
+        {tab === "overview" && <Overview data={data} />}
+        {tab === "decide" && <Decisions data={data} inReview={inReview} />}
+        {tab === "deals" && <Deals data={data} name={name} newSince={newSince} />}
+        {tab === "market" && <MarketTab data={data} />}
+        {tab === "fin" && <Financials data={data} />}
+      </fieldset>
     </div>
   );
 }
@@ -448,7 +502,7 @@ function Overview({ data }: { data: WorkspaceData }) {
   );
 }
 
-function Decisions({ data }: { data: WorkspaceData }) {
+function Decisions({ data, inReview }: { data: WorkspaceData; inReview: boolean }) {
   const { cfg, me, economy } = data;
   const s = me.state!;
   const role = roleOf(cfg, me.roleKey)!;
@@ -463,38 +517,37 @@ function Decisions({ data }: { data: WorkspaceData }) {
   }, [cfg, role, s.capacity, sameRole, pl, owed]);
   const [d, setD] = useState<Decision>(() => ({ ...base, ...(me.decision ?? s.lastDecision ?? {}) }));
   const [state, action, pending] = useActionState(saveDecision, undefined);
-  const editable = data.status === "OPEN";
+  // Inputs stay usable during the year-in-review break so teams can plan; saving waits until decisions open.
+  const editable = data.status === "OPEN" && data.canAct;
   const ref = leverRef(cfg, role) * pl;
-  const set = (k: keyof Decision) => (e: React.ChangeEvent<HTMLInputElement>) => setD({ ...d, [k]: Number(e.target.value) || 0 });
+  const setV = (k: keyof Decision) => (v: number) => setD((cur) => ({ ...cur, [k]: v }));
+  const marketPrice = role.basePrice * pl;
+  const priceStep = Math.max(1, Math.round(marketPrice / 100));
   const effCap = Math.floor(s.capacity * (0.85 + 0.15 * Math.min(1, s.employeeSat / 50)));
   const spend = leverTotal(d) + d.capacityInvest * role.capexPerUnit * pl;
 
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="roundId" value={data.roundId} />
-      {!editable && <Alert tone="amber">{data.status === "PAUSED" ? "The simulation is paused. You can look, but decisions reopen when it resumes." : "The decision window is closed."}</Alert>}
+      {!editable && data.canAct && <Alert tone="amber">{data.status === "PAUSED" ? "The simulation is paused. You can look, but decisions reopen when it resumes." : inReview ? "Year in review: plan now, and save once decisions open." : "The decision window is closed."}</Alert>}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Price and production">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block"><span className={cls.label}>Price per unit (₹)</span>
-              <input name="price" type="number" min={1} step="any" value={d.price} onChange={set("price")} disabled={!editable} className={cls.input} />
-              <span className="text-xs text-muted">Market price now ≈ {money(role.basePrice * pl, false)} per {role.product}</span></label>
-            <label className="block"><span className={cls.label}>Production (units)</span>
-              <input name="production" type="number" min={0} max={s.capacity} value={d.production} onChange={set("production")} disabled={!editable} className={cls.input} />
-              <span className="text-xs text-muted">Capacity {s.capacity}{effCap < s.capacity ? `, staffing allows ${effCap}` : ""}{owed ? ` · you owe ${num(owed, 1)} on contracts` : ""}</span></label>
-            <label className="block"><span className={cls.label}>New capacity (units)</span>
-              <input name="capacityInvest" type="number" min={0} max={role.startCapacity} value={d.capacityInvest} onChange={set("capacityInvest")} disabled={!editable} className={cls.input} />
-              <span className="text-xs text-muted">{money(role.capexPerUnit * pl, false)} per unit, online next year</span></label>
+          <div className="space-y-5">
+            <SliderField name="price" label={`Price per ${role.product.replace(/s$/, "")}`} value={d.price} min={Math.round(marketPrice * cfg.minPriceFactor)} max={Math.round(marketPrice * cfg.maxPriceFactor)} step={priceStep}
+              disabled={!editable} onChange={setV("price")} format={(v) => money(v, false)}
+              help={<>Market ≈ {money(marketPrice, false)} · {d.price > marketPrice * 1.05 ? "premium" : d.price < marketPrice * 0.95 ? "discount" : "at market"}</>} />
+            <SliderField name="production" label="Production (units)" value={d.production} min={0} max={s.capacity} disabled={!editable} onChange={setV("production")} format={(v) => num(v)}
+              help={<>Capacity {s.capacity}{effCap < s.capacity ? `, staffing allows ${effCap}` : ""}{owed ? ` · you owe ${num(owed, 1)} on contracts` : ""}</>} />
+            <SliderField name="capacityInvest" label="New capacity (units)" value={d.capacityInvest} min={0} max={role.startCapacity} disabled={!editable} onChange={setV("capacityInvest")} format={(v) => `+${num(v)}`}
+              help={<>{money(role.capexPerUnit * pl, false)} per unit, online next year · costs {money(d.capacityInvest * role.capexPerUnit * pl)}</>} />
           </div>
         </Card>
         <Card title="Bank">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block"><span className={cls.label}>Borrow (₹)</span>
-              <input name="borrow" type="number" min={0} step="any" value={d.borrow} onChange={set("borrow")} disabled={!editable} className={cls.input} />
-              <span className="text-xs text-muted">Limit {money(cfg.creditLimit - s.debt)} · {economy.interestRate}% a year</span></label>
-            <label className="block"><span className={cls.label}>Repay (₹)</span>
-              <input name="repay" type="number" min={0} max={s.debt} step="any" value={d.repay} onChange={set("repay")} disabled={!editable} className={cls.input} />
-              <span className="text-xs text-muted">Debt {money(s.debt)}</span></label>
+          <div className="space-y-5">
+            <SliderField name="borrow" label="Borrow" value={d.borrow} min={0} max={Math.max(0, cfg.creditLimit - s.debt)} step={5000} disabled={!editable} onChange={setV("borrow")} format={(v) => money(v)}
+              help={<>Limit {money(cfg.creditLimit - s.debt)} · {economy.interestRate}% a year</>} />
+            <SliderField name="repay" label="Repay" value={d.repay} min={0} max={s.debt} step={5000} disabled={!editable || s.debt <= 0} onChange={setV("repay")} format={(v) => money(v)}
+              help={<>Debt {money(s.debt)}</>} />
           </div>
           <p className="mt-3 text-sm text-ink/80">Planned spending this year: <strong>{money(spend)}</strong> (levers + new capacity) against {money(s.cash)} cash. If cash runs out, an emergency loan is drawn with a {cfg.emergencyFeePct}% fee.</p>
         </Card>
@@ -503,17 +556,21 @@ function Decisions({ data }: { data: WorkspaceData }) {
         <p className="mb-4 text-sm text-muted">Industry-standard spend per lever is about {money(ref * DEFAULT_LEVER_SHARE)} a year. Effects build up over years and have diminishing returns.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {LEVERS.map((l) => (
-            <label key={l.key} className="block rounded-xl bg-white/70 p-3">
-              <span className={cls.label}>{l.label} (₹)</span>
-              <input name={l.key} type="number" min={0} step="any" value={d[l.key]} onChange={set(l.key)} disabled={!editable} className={cls.input} />
-              <span className="mt-1 block text-xs text-muted">{l.hint}</span>
-            </label>
+            <LeverControl key={l.key} name={l.key} label={l.label} hint={l.hint} value={d[l.key]} standard={ref * DEFAULT_LEVER_SHARE} disabled={!editable} onChange={setV(l.key)} />
           ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">Set all levers:</span>
+          {[["Lean", 0.5], ["Standard", 1], ["Push", 1.5]].map(([label, x]) => (
+            <button key={label} type="button" disabled={!editable} onClick={() => setD((cur) => ({ ...cur, ...Object.fromEntries(LEVERS.map((l) => [l.key, Math.round(ref * DEFAULT_LEVER_SHARE * (x as number))])) }))}
+              className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-40">{label}</button>
+          ))}
+          <span className="ml-auto font-semibold text-ink">Levers total {money(leverTotal(d))}</span>
         </div>
       </Card>
       {editable && (
         <div className="flex flex-wrap items-center gap-3">
-          <Submit pending={pending}>Save decision for year {data.currentCycle}</Submit>
+          {inReview ? <button type="button" disabled className={`${cls.btn} ${cls.primary}`}>Saving opens after the year in review</button> : <Submit pending={pending}>Save decision for year {data.currentCycle}</Submit>}
           <button type="button" onClick={() => setD(base)} className={`${cls.btn} ${cls.secondary}`}>Reset to standard plan</button>
           <Msg state={state} />
         </div>
@@ -701,8 +758,24 @@ function MarketTab({ data }: { data: WorkspaceData }) {
   const { cfg, economy } = data;
   const [state, action, pending] = useActionState(buyResearch, undefined);
   const latest = data.marketHistory[data.marketHistory.length - 1];
+  // Organiser announcements and market news: every public system message, plus notes addressed to this company.
+  const news = data.messages.filter((m) => m.kind === "SYSTEM" && (m.toId === null || m.toId === data.me.id)).slice().reverse();
   return (
     <div className="space-y-6">
+      <Card accent="amber" title={<span className="inline-flex items-center gap-2"><Megaphone className="h-4 w-4" /> Announcements</span>}>
+        {news.length ? (
+          <ul className="space-y-2">
+            {news.slice(0, 12).map((m, i) => (
+              <li key={m.id} className={`rounded-2xl border px-4 py-3 text-sm ${i === 0 ? "border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50" : "border-line bg-white/70"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className={`${m.body.startsWith("Breaking") ? "font-semibold text-ink" : "text-ink/90"}`}>{m.toId ? <Badge tone="blue">For you</Badge> : null} {m.body}</span>
+                  <span className="shrink-0 text-xs text-muted">{istTime(m.at)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">No announcements yet. News about the market and the economy appears here as soon as the organisers post it.</p>}
+      </Card>
       <Card title="The economy">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Kpi label="GDP growth" value={`${economy.gdpGrowth}%`} sub="Grows market size next year" />
@@ -829,7 +902,7 @@ function Results({ data }: { data: WorkspaceData }) {
   const meId = data.me.id;
   return (
     <div className="space-y-6">
-      <Card title={<span className="inline-flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-500" /> Awards</span>}>
+      <Card title={<span className="inline-flex items-center gap-2"><Trophy className="h-4 w-4" /> Awards</span>} accent="amber">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {f.awards.map((a) => {
             const won = a.winners.some((w) => w.ventureId === meId);

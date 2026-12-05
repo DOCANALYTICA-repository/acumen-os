@@ -142,7 +142,7 @@ export default async function SimControl({ params, searchParams }: { params: Pro
 
         {econ.status === "READY" && (
           <div className="space-y-4">
-            <p className="text-sm text-ink/80">Every team has an identity. Check the assignments below, then start year 1. Each year lasts {cfg.cycleMinutes} minutes ({cfg.cycles} years ≈ {cfg.cycles * cfg.cycleMinutes} minutes).</p>
+            <p className="text-sm text-ink/80">Every team has an identity. Check the assignments below, then start year 1. Each year has {cfg.cycleMinutes} minutes of decisions{cfg.reviewMinutes ? <>, and after each processed year teams get a {cfg.reviewMinutes}-minute year in review before the next one opens</> : null} ({cfg.cycles} years ≈ {cfg.cycles * cfg.cycleMinutes + (cfg.cycles - 1) * cfg.reviewMinutes} minutes).</p>
             <div className="flex flex-wrap gap-3">
               <form action={simStart}>{hidden}<SubmitButton pendingText="Starting…" confirm="Start year 1? The decision clock starts for every team.">Start year 1</SubmitButton></form>
               <form action={simAutoAssign}>{hidden}<SubmitButton variant="secondary" confirm="Re-assign every identity automatically? Auction results are discarded.">Re-assign automatically</SubmitButton></form>
@@ -153,7 +153,7 @@ export default async function SimControl({ params, searchParams }: { params: Pro
         {(running || econ.status === "PROCESSING") && (
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <div className="text-xs text-muted">{econ.status === "PAUSED" ? "Paused with" : "Decisions close in"}</div>
+              <div className="text-xs text-muted">{econ.status === "PAUSED" ? "Paused with" : "Year closes in"}{econ.status === "OPEN" && econ.currentCycle > 1 && cfg.reviewMinutes ? ` (first ${cfg.reviewMinutes} min: year in review)` : ""}</div>
               {econ.status === "PAUSED" ? <span className="font-mono text-2xl font-bold">{Math.ceil((econ.pausedMs ?? 0) / 60000)} min</span> : <LiveClock endsAt={econ.cycleEndsAt?.getTime() ?? null} />}
               <div className="text-xs text-muted">{decisions.length} of {econ.ventures.length} decisions in · auto-advance {cfg.autoAdvance ? "on" : "off"}</div>
             </div>
@@ -408,7 +408,8 @@ export default async function SimControl({ params, searchParams }: { params: Pro
             {hidden}
             {econ.status !== "SETUP" && <Alert tone="amber">Only the year length, auto-advance and scoring can change after identities are handed out.</Alert>}
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Minutes per year"><input name="cycleMinutes" type="number" min={1} defaultValue={cfg.cycleMinutes} className={cls.input} /></Field>
+              <Field label="Decision minutes per year"><input name="cycleMinutes" type="number" min={1} defaultValue={cfg.cycleMinutes} className={cls.input} /></Field>
+              <Field label="Year-in-review minutes" hint="Break after each processed year, before decisions open"><input name="reviewMinutes" type="number" min={0} max={30} defaultValue={cfg.reviewMinutes} className={cls.input} /></Field>
               <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" name="autoAdvance" defaultChecked={cfg.autoAdvance} /> Process automatically when time is up</label>
             </div>
             <fieldset disabled={econ.status !== "SETUP"} className="space-y-3 disabled:opacity-60">

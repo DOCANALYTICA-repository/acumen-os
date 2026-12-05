@@ -4,7 +4,7 @@ import { parseConfig } from "@/lib/sim/model";
 import { db, parseJson } from "@/lib/db";
 import { isRoundOpen, manualSettings, submissionSettings, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
 import { quizMax } from "@/lib/scoring";
-import { fmtNumber } from "@/lib/live-quiz-types";
+import { fmtNumber, SCORING_LINE } from "@/lib/live-quiz-types";
 import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, setTestTeams, updateRound } from "@/app/actions/admin";
 import { Badge, Card, Field, PageHeader, cls, fmtDate } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -144,7 +144,7 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
               question with a box for one number and a Save button. You can go back to any question and teams can change their saved answer while it is shown.
               End the round to lock answers: teams then see a read-only answer sheet, and marks are saved here.
             </p>
-            <p className="mt-2 text-sm text-ink/80">Scoring per question: within 5% of the correct answer = 3, within 10% = 2, within 20% = 1, otherwise 0 (max {max} for {round.questions.length} questions).</p>
+            <p className="mt-2 text-sm text-ink/80">Scoring per question: {SCORING_LINE} (max {max} for {round.questions.length} questions).</p>
             <p className="mt-2 text-sm text-muted">
               {round.liveQuiz
                 ? round.liveQuiz.status === "FINISHED" ? "Round ended. Answers are locked."

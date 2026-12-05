@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays, Flag, Radio, Trophy, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -74,6 +75,20 @@ export default async function Dashboard() {
     });
   }
 
+  // Highlights: what matters right now, at a glance.
+  const liveRound = rounds.find((r) => teamRoundStatus(r, team.id) === "LIVE");
+  const doneCount = rounds.filter((r) => attempts.some((a) => a.roundId === r.id && a.submittedAt) || submissions.some((s) => s.roundId === r.id)).length;
+  const highlights = [
+    { icon: CalendarDays, label: "Event dates", value: content.eventDates, sub: "All five rounds", tone: "from-blue-600 to-indigo-600" },
+    liveRound
+      ? { icon: Radio, label: "Live now", value: liveRound.name.replace(/ — .*/, ""), sub: liveRound.name.split(" — ")[1] ?? TYPE_LABEL[liveRound.type], tone: "from-emerald-600 to-teal-500", href: `/rounds/${liveRound.id}` }
+      : { icon: Radio, label: "Next up", value: rounds.length ? "Waiting for the next round" : "Rounds open on the day", sub: "This page updates by itself", tone: "from-sky-600 to-cyan-600" },
+    { icon: Flag, label: "Rounds done", value: `${doneCount} of 5`, sub: rounds.length ? `${rounds.length} open to you` : "None open yet", tone: "from-violet-600 to-fuchsia-600" },
+    myRow
+      ? { icon: Trophy, label: "Overall rank", value: `#${myRow.rank}`, sub: `of ${board!.rows.length} teams`, tone: "from-amber-500 to-orange-500" }
+      : { icon: Users, label: "Your team", value: isLead ? "You're the captain" : "Teammate", sub: TEAM_STATUS_LABEL[status], tone: "from-amber-500 to-orange-500" },
+  ];
+
   return (
     <Container className="py-10">
       <PageHeader
@@ -84,6 +99,18 @@ export default async function Dashboard() {
       {status === "PAYMENT_REJECTED" && (
         <div className="mb-6"><Alert tone="red">The organisers rejected your payment receipt, so rounds are locked. Attach a new receipt under Payment.</Alert></div>
       )}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {highlights.map((h) => {
+          const body = (
+            <div className={`h-full rounded-3xl bg-gradient-to-br p-4 text-white shadow-glass ${h.tone} ${"href" in h ? "transition-transform hover:-translate-y-0.5" : ""}`}>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/80"><h.icon className="h-4 w-4" /> {h.label}</div>
+              <div className="mt-2 text-lg font-bold leading-tight sm:text-xl">{h.value}</div>
+              <div className="mt-1 text-xs text-white/80">{h.sub}</div>
+            </div>
+          );
+          return "href" in h && h.href ? <Link key={h.label} href={h.href}>{body}</Link> : <div key={h.label}>{body}</div>;
+        })}
+      </div>
       <Notifications notes={notes} userId={user.id} />
       {/* New notifications (a round going live, results, announcements) appear without a reload. */}
       <AutoRefresh ms={30000} />
@@ -122,7 +149,7 @@ export default async function Dashboard() {
           </Card>
 
           {published.length > 0 && myRow && (
-            <Card title="Results">
+            <Card title="Results" accent="amber">
               <table className="w-full">
                 <thead><tr><th className={cls.th}>Round</th><th className={cls.th}>Score</th></tr></thead>
                 <tbody>
@@ -140,7 +167,7 @@ export default async function Dashboard() {
         </div>
 
         <div className="space-y-6">
-          <Card title="Team">
+          <Card title="Team" accent="violet">
             <ul className="space-y-3">
               {team.members.map((m) => (
                 <li key={m.id} className="min-w-0 break-words">
@@ -149,7 +176,7 @@ export default async function Dashboard() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted">The team logs in with the captain&apos;s email. To change a member, contact the organisers.</p>
+            <p className="mt-3 text-xs text-muted">Each of you logs in with your own email and the captain&apos;s password. In the simulation the captain makes the moves and the teammate&apos;s screen is view only. To change a member, contact the organisers.</p>
             {content.community && (
               <p className="mt-3 text-sm"><a href={content.community} target="_blank" rel="noopener noreferrer" className={cls.ghost}>Join the WhatsApp group</a></p>
             )}
@@ -161,7 +188,7 @@ export default async function Dashboard() {
             )}
           </Card>
 
-          <Card title="Payment">
+          <Card title="Payment" accent="teal">
             <div className="space-y-3 text-sm">
               <Badge tone={team.paymentStatus === "REJECTED" ? "red" : "green"}>{team.paymentStatus === "REJECTED" ? "Receipt rejected" : "Receipt received"}</Badge>
               {team.transactionId && <p className="text-muted">Reference: <span className="font-mono text-ink">{team.transactionId}</span></p>}

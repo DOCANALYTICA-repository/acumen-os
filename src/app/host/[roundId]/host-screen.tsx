@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, Maximize2, Users } from "lucide-react";
-import { fmtNumber, GUESS_TIERS, type HostState, type LiveResult } from "@/lib/live-quiz-types";
+import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, Lock, Maximize2, Users } from "lucide-react";
+import { fmtNumber, fmtVariance, SCORING_LINE, WARNING_LABEL, type HostState, type LiveResult } from "@/lib/live-quiz-types";
 import { postLive, useLivePoll } from "@/components/live-quiz-ui";
 import { askConfirm } from "@/components/confirm";
 import { cls } from "@/components/ui";
@@ -15,7 +15,12 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
   const [msg, setMsg] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
   const [showSheet, setShowSheet] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [showWarnings, setShowWarnings] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
+  // Each question starts hidden: the answer and variances show only when the host reveals them.
+  useEffect(() => setReveal(false), [s.index]);
+  const totalWarnings = s.warnings.reduce((a, w) => a + w.count, 0);
 
   const run = useCallback(
     async (command: string, index: number, confirmText?: string) => {
@@ -58,9 +63,32 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
         </div>
         {s.phase === "QUESTION" && <span className="rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-ink shadow-soft">Question {s.index + 1} / {s.total}</span>}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-ink shadow-soft"><Users className="h-4 w-4" /> {s.teams.length} teams</span>
+        <button type="button" onClick={() => setShowWarnings((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold shadow-soft ${totalWarnings ? "bg-red-600 text-white" : "bg-white/80 text-ink"}`} aria-expanded={showWarnings}>
+          <AlertTriangle className="h-4 w-4" /> {totalWarnings} warning{totalWarnings === 1 ? "" : "s"}
+        </button>
         <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className={`${cls.btn} ${cls.secondary}`} title="Full screen" aria-label="Full screen"><Maximize2 className="h-4 w-4" /></button>
         <Link href={`/admin/rounds/${roundId}`} className={`${cls.btn} ${cls.secondary}`}>Round settings</Link>
       </header>
+
+      {showWarnings && (
+        <div className="mb-3 rounded-2xl border border-red-200 bg-white/95 p-4 shadow-soft">
+          <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold text-ink">Full-screen warnings by team</h2><button type="button" onClick={() => setShowWarnings(false)} className="text-xs font-semibold text-muted underline">Close</button></div>
+          {s.warnings.length ? (
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs uppercase tracking-wide text-muted"><th className="py-1">Team</th><th className="py-1 text-right">Warnings</th><th className="py-1 pl-4">Last</th></tr></thead>
+              <tbody>
+                {s.warnings.map((w) => (
+                  <tr key={w.teamId} className="border-t border-line">
+                    <td className="py-1.5 font-semibold text-ink">{w.name}</td>
+                    <td className="py-1.5 text-right"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${w.count >= 3 ? "bg-red-600 text-white" : "bg-red-100 text-red-800"}`}>{w.count}</span></td>
+                    <td className="py-1.5 pl-4 text-xs text-muted">{w.last ? `${WARNING_LABEL[w.last.kind]} at ${new Date(w.last.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", second: "2-digit" })}` : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="text-sm text-muted">No warnings yet. A warning is logged when a player leaves full screen, switches tab or app, or clicks outside the window.</p>}
+        </div>
+      )}
 
       {(error || msg) && <p className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">{msg ?? `Connection problem: ${error}. Retrying…`}</p>}
 
@@ -80,11 +108,15 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
               <p className="text-lg text-muted">Join now</p>
               <h2 className="mt-1 text-3xl font-bold text-ink sm:text-5xl">Sign in at <span className="text-sky-700">{origin.replace(/^https?:\/\//, "") || "the Acumen site"}</span></h2>
               <p className="mt-3 text-lg text-muted sm:text-xl">Then open <strong className="text-ink">Dashboard → Round {roundOrder}</strong>. Answer each question with one number and press Save.</p>
-              <p className="mt-2 text-muted">Within 5% of the answer = {GUESS_TIERS[0].points} points · within 10% = {GUESS_TIERS[1].points} · within 20% = {GUESS_TIERS[2].points} · further = 0</p>
+              <p className="mt-2 text-muted">{SCORING_LINE}</p>
+              <p className="mt-1 text-sm text-muted">Questions appear only on this screen. Teams stay in full screen; leaving it is logged as a warning.</p>
             </div>
             <div className="mt-10 flex items-center justify-center gap-3 text-2xl font-bold text-ink"><Users className="h-7 w-7" /> {s.teams.length} {s.teams.length === 1 ? "team" : "teams"} joined</div>
             <ul className="mt-6 flex flex-wrap justify-center gap-3">
-              {s.teams.map((t) => <li key={t.id} className="rounded-full bg-white/90 px-5 py-2 text-lg font-semibold text-ink shadow-soft">{t.name}</li>)}
+              {s.teams.map((t) => {
+                const w = s.warnings.find((x) => x.teamId === t.id)?.count ?? 0;
+                return <li key={t.id} className="rounded-full bg-white/90 px-5 py-2 text-lg font-semibold text-ink shadow-soft">{t.name}{w > 0 && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" title="Warnings">{w}</span>}</li>;
+              })}
             </ul>
             {s.teams.length === 0 && <p className="mt-6 text-center text-muted">Waiting for the first team…</p>}
           </div>
@@ -96,6 +128,28 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
             <div className="flex flex-1 items-center justify-center">
               <h2 className="max-w-5xl text-center text-3xl font-bold leading-tight text-ink sm:text-5xl">{s.question.text}</h2>
             </div>
+            {reveal && (
+              <div className="mx-auto mb-6 w-full max-w-4xl">
+                <div className="mb-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-center text-white">
+                  <span className="text-sm uppercase tracking-wide text-white/80">Correct answer</span>
+                  <div className="text-4xl font-bold tabular-nums">{fmtNumber(s.question.answer)}</div>
+                  {s.question.note && <div className="text-sm text-white/85">{s.question.note}</div>}
+                </div>
+                {s.reveal.length ? (
+                  <ol className="grid gap-2 sm:grid-cols-2">
+                    {s.reveal.map((r, i) => (
+                      <li key={r.teamId} className="flex items-center gap-3 rounded-xl bg-white/90 px-4 py-2">
+                        <span className="w-6 text-sm font-bold text-muted">{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate font-semibold text-ink">{r.name}</span>
+                        <span className="tabular-nums text-ink">{fmtNumber(r.value)}</span>
+                        <span className={`w-16 text-right text-sm font-semibold tabular-nums ${r.variance !== null && Math.abs(r.variance) <= 10 ? "text-emerald-700" : r.variance !== null && Math.abs(r.variance) <= 50 ? "text-amber-700" : "text-red-600"}`}>{fmtVariance(r.variance)}</span>
+                        <span className="w-12 rounded-full bg-indigo-50 text-center text-sm font-bold text-indigo-800">{r.points} pt</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="text-center text-muted">No team has answered this question yet.</p>}
+              </div>
+            )}
             <p className="text-center text-xl text-muted">
               <span className="text-4xl font-bold tabular-nums text-ink">{s.saved}</span> / {s.teams.length} teams have saved an answer
             </p>
@@ -138,6 +192,7 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
                         <span className="w-8 text-lg font-bold tabular-nums text-muted">{r.rank}</span>
                         <span className="flex-1 truncate font-semibold text-ink">{r.name}</span>
                         <span className="text-xs text-muted">{r.answered}/{s.total} answered</span>
+                        {r.warnings > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800" title="Full-screen warnings">{r.warnings} ⚠</span>}
                         <span className="w-16 text-right text-lg font-bold tabular-nums text-ink">{r.points}</span>
                       </li>
                     ))}
@@ -160,6 +215,7 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
           <>
             <button type="button" disabled={busy || !canPrev} onClick={() => go(-1)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><ChevronLeft className="h-4 w-4" /> Previous</button>
             <button type="button" disabled={busy || !canNext} onClick={() => go(1)} className={`${cls.btn} ${cls.primary} px-6 py-3`}>Next <ChevronRight className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setReveal((v) => !v)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}>{reveal ? <><EyeOff className="h-4 w-4" /> Hide answer</> : <><Eye className="h-4 w-4" /> Reveal answer &amp; variances</>}</button>
             <span className="text-xs text-muted">← / → also work</span>
           </>
         )}

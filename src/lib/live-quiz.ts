@@ -1,8 +1,8 @@
 import "server-only";
-import type { LiveAnswer, LiveQuiz, Question } from "@prisma/client";
+import type { LiveAnswer, LiveQuiz, LiveWarning, Question } from "@prisma/client";
 import { db, parseJson } from "./db";
 import { quizMax } from "./scoring";
-import type { HostQuestion, HostState, LivePhase, PlayerState, ReviewRow, StandingRow } from "./live-quiz-types";
+import { variancePct, type HostQuestion, type HostState, type LivePhase, type PlayerState, type ReviewRow, type StandingRow, type WarningKind } from "./live-quiz-types";
 
 /*
  * Host-led guesstimate round. The host moves a single "current question" pointer (forwards or back);
@@ -28,10 +28,10 @@ async function joinedTeams(roundId: string) {
   return attempts.map((a) => a.team);
 }
 
-export function standings(teams: { id: string; name: string }[], answers: LiveAnswer[]): StandingRow[] {
+export function standings(teams: { id: string; name: string }[], answers: LiveAnswer[], warnings: LiveWarning[] = []): StandingRow[] {
   const rows = teams.map((t) => {
     const mine = answers.filter((a) => a.teamId === t.id);
-    return { teamId: t.id, name: t.name, points: mine.reduce((s, a) => s + a.points, 0), rank: 0, answered: mine.length };
+    return { teamId: t.id, name: t.name, points: mine.reduce((s, a) => s + a.points, 0), rank: 0, answered: mine.length, warnings: warnings.filter((w) => w.teamId === t.id).length };
   });
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
   rows.forEach((r, i) => (r.rank = i > 0 && r.points === rows[i - 1].points ? rows[i - 1].rank : i + 1));
@@ -51,12 +51,35 @@ export async function hostState(roundId: string): Promise<HostState> {
   const [questions, attemptCount] = await Promise.all([orderedQuestions(roundId, live), db.attempt.count({ where: { roundId } })]);
   const base: HostState = {
     phase: "NONE", serverNow: Date.now(), index: -1, total: questions.length, question: null,
-    questions: questions.map(hostQuestion), teams: [], saved: 0, standings: [], maxMarks: quizMax(questions),
+    questions: questions.map(hostQuestion), teams: [], saved: 0, reveal: [], warnings: [], standings: [], maxMarks: quizMax(questions),
     hasResults: !live && attemptCount > 0,
   };
   if (!live) return base;
-  const [teams, answers] = await Promise.all([joinedTeams(roundId), db.liveAnswer.findMany({ where: { liveId: live.id } })]);
+  const [teams, answers, warnings] = await Promise.all([
+    joinedTeams(roundId),
+    db.liveAnswer.findMany({ where: { liveId: live.id } }),
+    db.liveWarning.findMany({ where: { liveId: live.id }, orderBy: { createdAt: "asc" } }),
+  ]);
   const q = questions[live.currentIndex];
+  const correct = q ? numberAnswer(q) : null;
+  const nameOf = new Map(teams.map((t) => [t.id, t.name]));
+  const reveal = q
+    ? answers
+        .filter((a) => a.questionId === q.id)
+        .map((a) => {
+          const value = parseJson<number>(a.answer, 0);
+          return { teamId: a.teamId, name: nameOf.get(a.teamId) ?? "Team", value, variance: correct === null ? null : variancePct(value, correct), points: a.points };
+        })
+        .sort((x, y) => y.points - x.points || Math.abs(x.variance ?? Infinity) - Math.abs(y.variance ?? Infinity))
+    : [];
+  const warnRows = teams
+    .map((t) => {
+      const mine = warnings.filter((w) => w.teamId === t.id);
+      const last = mine[mine.length - 1];
+      return { teamId: t.id, name: t.name, count: mine.length, last: last ? { kind: last.kind as WarningKind, at: last.createdAt.getTime() } : null };
+    })
+    .filter((w) => w.count > 0)
+    .sort((a, b) => b.count - a.count);
   return {
     ...base,
     phase: live.status as LivePhase,
@@ -64,7 +87,9 @@ export async function hostState(roundId: string): Promise<HostState> {
     question: q ? hostQuestion(q) : null,
     teams,
     saved: q ? answers.filter((a) => a.questionId === q.id).length : 0,
-    standings: standings(teams, answers),
+    reveal,
+    warnings: warnRows,
+    standings: standings(teams, answers, warnings),
   };
 }
 
@@ -78,14 +103,15 @@ export async function playerState(roundId: string, team: { id: string; name: str
   const published = !!round?.resultsPublished;
   const base: PlayerState = {
     phase: "NONE", serverNow: Date.now(), index: -1, total: 0, teamName: team.name, teamCount: 0,
-    question: null, mine: null, answeredCount: 0, review: [], resultsPublished: published,
+    question: null, mine: null, answeredCount: 0, warnings: 0, review: [], resultsPublished: published,
   };
   if (!live) return base;
   if (live.status !== "FINISHED") await joinLive(roundId, team.id);
-  const [questions, teamCount, answers] = await Promise.all([
+  const [questions, teamCount, answers, warnings] = await Promise.all([
     orderedQuestions(roundId, live),
     db.attempt.count({ where: { roundId } }),
     db.liveAnswer.findMany({ where: { liveId: live.id, teamId: team.id } }),
+    db.liveWarning.count({ where: { liveId: live.id, teamId: team.id } }),
   ]);
   const phase = live.status as LivePhase;
   const q = phase === "QUESTION" ? questions[live.currentIndex] : undefined;
@@ -95,11 +121,15 @@ export async function playerState(roundId: string, team: { id: string; name: str
     phase === "FINISHED"
       ? questions.map((qq, i) => {
           const a = answers.find((x) => x.questionId === qq.id);
+          const value = a ? parseJson<number | null>(a.answer, null) : null;
+          const correct = published ? numberAnswer(qq) : null;
           return {
             index: i,
-            text: qq.text,
-            value: a ? parseJson<number | null>(a.answer, null) : null,
-            correct: published ? numberAnswer(qq) : null,
+            // Questions stay on the host's screen until results are published.
+            text: published ? qq.text : null,
+            value,
+            correct,
+            variance: value !== null && correct !== null ? variancePct(value, correct) : null,
             points: published ? (a?.points ?? 0) : null,
           };
         })
@@ -110,9 +140,10 @@ export async function playerState(roundId: string, team: { id: string; name: str
     index: live.currentIndex,
     total: questions.length,
     teamCount,
-    question: q ? { id: q.id, text: q.text } : null,
+    question: q ? { id: q.id } : null,
     mine: mineRow ? { value: parseJson<number>(mineRow.answer, 0), savedBy: by?.fullName ?? "A teammate", savedAt: mineRow.updatedAt.getTime() } : null,
     answeredCount: answers.length,
+    warnings,
     review,
   };
 }

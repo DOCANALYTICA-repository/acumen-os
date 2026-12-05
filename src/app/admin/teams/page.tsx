@@ -97,7 +97,7 @@ export default async function AdminTeams({ searchParams }: { searchParams: Promi
                           <form action={adminUpdateMember} className="mt-2 w-[min(80vw,26rem)] space-y-2">
                             <input type="hidden" name="memberId" value={m.id} />
                             <MemberFields d={m.user} />
-                            {m.isLead && <Field label="New password (optional)" hint="Sets a new login password for the captain; tell them privately"><input name="newPassword" type="password" minLength={8} autoComplete="new-password" className={cls.input} /></Field>}
+                            {m.isLead && <Field label="New password (optional)" hint="Sets the team's login password (both members); tell them privately"><input name="newPassword" type="password" minLength={8} autoComplete="new-password" className={cls.input} /></Field>}
                             <SubmitButton variant="secondary" className="px-2 py-1 text-xs">Save member</SubmitButton>
                           </form>
                         </details>

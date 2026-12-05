@@ -13,8 +13,8 @@ export type FormState = { error?: string; ok?: string } | undefined;
 
 /**
  * Team registration in one go (Bidwave-style): the captain enters both members, a password and the payment receipt.
- * Both members get a User row (for the roster, analytics and certificates) but only the captain can log in: the
- * second member's password is random and never shown. The team is active immediately (payment auto-accepted);
+ * Both members get a User row (for the roster, analytics and certificates) and both log in with their own email and
+ * the captain's password. The teammate's screens are view only where a team decision is made (the simulation). The team is active immediately (payment auto-accepted);
  * organisers check receipts in Admin → Teams and can reject one, which locks the team out until it re-uploads.
  */
 export async function registerTeam(_: FormState, formData: FormData): Promise<FormState> {
@@ -57,12 +57,12 @@ export async function registerTeam(_: FormState, formData: FormData): Promise<Fo
   const saved = await saveUpload(receipt as File, `teams/${teamId}/payment`);
   const [captain, mate] = d.members;
   try {
-    const unusable = await hashPassword(randomUUID() + randomUUID());
+    const passwordHash = await hashPassword(d.password);
     await db.$transaction(async (tx) => {
       const lead = await tx.user.create({
-        data: { ...captain, passwordHash: await hashPassword(d.password), city: d.city || null, source: d.source || null },
+        data: { ...captain, passwordHash, city: d.city || null, source: d.source || null },
       });
-      const second = await tx.user.create({ data: { ...mate, passwordHash: unusable, city: d.city || null } });
+      const second = await tx.user.create({ data: { ...mate, passwordHash, city: d.city || null } });
       await tx.team.create({
         data: {
           id: teamId,

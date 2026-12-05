@@ -274,28 +274,34 @@ async function assertEmailFree(email: string, exceptUserId?: string) {
   if (other && other.id !== exceptUserId) throw new Error(`${email} is already used by another account.`);
 }
 
-/** Edit a member in place (also how organisers replace a teammate). Captains can also be given a new password. */
+/** Edit a member in place (also how organisers replace a teammate). A new password is the team's: both members get it. */
 export async function adminUpdateMember(fd: FormData) {
   const admin = await requireAdmin();
   const m = await db.teamMember.findUniqueOrThrow({ where: { id: s(fd, "memberId") }, include: { team: true } });
   const data = memberFromForm(fd);
   await assertEmailFree(data.email, m.userId);
   const password = s(fd, "newPassword");
-  if (password && !m.isLead) throw new Error("Only the captain logs in, so only the captain can have a password.");
   if (password && password.length < 8) throw new Error("The new password must be at least 8 characters.");
-  await db.user.update({ where: { id: m.userId }, data: { ...data, ...(password ? { passwordHash: await hashPassword(password) } : {}) } });
+  await db.user.update({ where: { id: m.userId }, data });
+  if (password) {
+    const passwordHash = await hashPassword(password);
+    const memberIds = (await db.teamMember.findMany({ where: { teamId: m.teamId }, select: { userId: true } })).map((x) => x.userId);
+    await db.user.updateMany({ where: { id: { in: memberIds } }, data: { passwordHash } });
+  }
   await audit(admin.id, "team.admin_edit_member", `${m.team.name}:${data.email}${password ? " (password reset)" : ""}`);
   refresh("/admin/teams");
 }
 
-/** Add a teammate to a team that is short (e.g. after a removal). The new member can't log in; the captain does. */
+/** Add a teammate to a team that is short (e.g. after a removal). They log in with the captain's password. */
 export async function adminAddMember(fd: FormData) {
   const admin = await requireAdmin();
   const team = await db.team.findUniqueOrThrow({ where: { id: s(fd, "teamId") }, include: { members: true } });
   if (team.members.length >= TEAM_SIZE) throw new Error(`${team.name} already has ${TEAM_SIZE} members.`);
   const data = memberFromForm(fd);
   await assertEmailFree(data.email);
-  const user = await db.user.create({ data: { ...data, passwordHash: await hashPassword(randomUUID() + randomUUID()) } });
+  const lead = team.members.find((x) => x.isLead);
+  const leadHash = lead ? (await db.user.findUnique({ where: { id: lead.userId }, select: { passwordHash: true } }))?.passwordHash : null;
+  const user = await db.user.create({ data: { ...data, passwordHash: leadHash ?? (await hashPassword(randomUUID() + randomUUID())) } });
   await db.teamMember.create({ data: { teamId: team.id, userId: user.id, isLead: team.members.length === 0 } });
   await audit(admin.id, "team.admin_add_member", `${team.name}:${data.email}`);
   refresh("/admin/teams");

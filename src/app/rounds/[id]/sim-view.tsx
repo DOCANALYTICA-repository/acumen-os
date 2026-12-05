@@ -6,7 +6,7 @@ import { AutoRefresh } from "@/components/sound";
 import { SimWorkspace, type WorkspaceData } from "./sim-workspace";
 
 /** Loads only what this team is allowed to see (information asymmetry is enforced here, server-side). */
-export async function SimView({ roundId, teamId, resultsPublished }: { roundId: string; teamId: string; resultsPublished: boolean }) {
+export async function SimView({ roundId, teamId, canAct, resultsPublished }: { roundId: string; teamId: string; canAct: boolean; resultsPublished: boolean }) {
   const econ0 = await db.simEconomy.findUnique({ where: { roundId } });
   if (!econ0) return <><AutoRefresh /><Alert tone="amber">The organisers have not set up this simulation yet. Keep this page open; it updates by itself.</Alert></>;
   await maybeAdvance(econ0.id);
@@ -115,6 +115,7 @@ export async function SimView({ roundId, teamId, resultsPublished }: { roundId: 
       : null,
     finalMarks: attempt?.autoScore ?? null,
     maxMarks: cfg.scoring.maxMarks,
+    canAct,
   };
   return <SimWorkspace data={data} />;
 }

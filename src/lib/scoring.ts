@@ -58,7 +58,7 @@ export function scoreQuiz(questions: Question[], answers: Record<string, QuizAns
   return Math.max(0, score);
 }
 
-/** Guesstimate rounds: every question is worth up to 3 points. */
+/** Guesstimate rounds: every question is worth up to MAX_GUESS_POINTS (5). */
 export function quizMax(questions: Pick<Question, "marks">[]) {
   return questions.length * MAX_GUESS_POINTS;
 }

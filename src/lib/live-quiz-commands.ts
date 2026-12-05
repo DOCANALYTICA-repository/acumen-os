@@ -2,7 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { db, audit, parseJson } from "./db";
 import { joinLive, loadLive, writeLiveScores } from "./live-quiz";
-import { guessPoints, parseGuess, type LiveResult } from "./live-quiz-types";
+import { guessPoints, parseGuess, type LiveResult, type WarningKind } from "./live-quiz-types";
 import { isRoundOpen, testTeamIds } from "./rounds";
 
 /*
@@ -86,6 +86,21 @@ async function open(roundId: string, adminId: string) {
   }
   await audit(adminId, "quiz.open", round.name);
   refresh(roundId);
+}
+
+const WARNING_KINDS: WarningKind[] = ["FULLSCREEN", "TAB", "WINDOW"];
+
+/**
+ * A player left full screen or switched away while the game was running. Recorded per person; repeats within a few
+ * seconds count once (leaving full screen and switching app usually fire together).
+ */
+export async function recordWarning(roundId: string, kind: unknown, team: { id: string }, userId: string): Promise<LiveResult> {
+  if (!WARNING_KINDS.includes(kind as WarningKind)) return { ok: false, error: "Unknown warning." };
+  const live = await loadLive(roundId);
+  if (!live || (live.status !== "LOBBY" && live.status !== "QUESTION")) return { ok: true };
+  const recent = await db.liveWarning.findFirst({ where: { liveId: live.id, userId, createdAt: { gte: new Date(Date.now() - 4000) } } });
+  if (!recent) await db.liveWarning.create({ data: { liveId: live.id, teamId: team.id, userId, kind: kind as string } });
+  return { ok: true };
 }
 
 /**

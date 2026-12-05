@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canSeeRound, entryBlocker, teamStatus } from "@/lib/rounds";
 import { hostState, playerState } from "@/lib/live-quiz";
-import { runHostCommand, saveGuess, type HostCommand } from "@/lib/live-quiz-commands";
+import { recordWarning, runHostCommand, saveGuess, type HostCommand } from "@/lib/live-quiz-commands";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ roundId
   const origin = req.headers.get("origin");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (origin && host && new URL(origin).host !== host) return NextResponse.json({ ok: false, error: "Bad origin" }, { status: 403 });
-  const body = (await req.json().catch(() => null)) as { command?: string; index?: unknown; answer?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { command?: string; index?: unknown; answer?: unknown; warning?: unknown } | null;
   if (!body || !Number.isInteger(body.index)) return NextResponse.json({ ok: false, error: "Bad request" }, { status: 400 });
   const index = body.index as number;
 
@@ -60,5 +60,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ roundId
 
   const ctx = await playingTeam(roundId);
   if (ctx.error) return ctx.error;
+  if (body.warning !== undefined) return NextResponse.json(await recordWarning(roundId, body.warning, ctx.team, ctx.user.id), { headers: NO_STORE });
   return NextResponse.json(await saveGuess(roundId, index, body.answer, ctx.team, ctx.user.id), { headers: NO_STORE });
 }

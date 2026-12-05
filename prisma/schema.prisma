@@ -118,8 +118,25 @@ model LiveQuiz {
   endsAt       DateTime?
   updatedAt    DateTime  @updatedAt
 
-  round   Round        @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  answers LiveAnswer[]
+  round    Round         @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  answers  LiveAnswer[]
+  warnings LiveWarning[]
+}
+
+/**
+ * A player left full screen or switched away during the guesstimate round. The host sees the count per team.
+ */
+model LiveWarning {
+  id        String   @id @default(cuid())
+  liveId    String
+  teamId    String
+  userId    String
+  kind      String // FULLSCREEN | TAB | WINDOW
+  createdAt DateTime @default(now())
+
+  live LiveQuiz @relation(fields: [liveId], references: [id], onDelete: Cascade)
+
+  @@index([liveId, teamId])
 }
 
 model LiveAnswer {
@@ -271,7 +288,7 @@ model SimEconomy {
   market       String    @default("{}") // JSON MarketState after the last processed cycle
   updatedAt    DateTime  @updatedAt
 
-  round     Round         @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  round     Round           @relation(fields: [roundId], references: [id], onDelete: Cascade)
   ventures  SimVenture[]
   decisions SimDecision[]
   contracts SimContract[]

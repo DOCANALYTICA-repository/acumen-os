@@ -4,13 +4,33 @@ export type LivePhase = "NONE" | "LOBBY" | "QUESTION" | "FINISHED";
 
 export type LiveResult = { ok: true } | { ok: false; error: string };
 
-/** Points by how far a guess is from the correct answer: within 5% = 3, within 10% = 2, within 20% = 1, else 0. */
+/** Points by how far a guess is from the correct answer: within 10% = 5, 20% = 4, 30% = 3, 40% = 2, 50% = 1, further = 0. */
 export const GUESS_TIERS: { withinPct: number; points: number }[] = [
-  { withinPct: 5, points: 3 },
-  { withinPct: 10, points: 2 },
-  { withinPct: 20, points: 1 },
+  { withinPct: 10, points: 5 },
+  { withinPct: 20, points: 4 },
+  { withinPct: 30, points: 3 },
+  { withinPct: 40, points: 2 },
+  { withinPct: 50, points: 1 },
 ];
 export const MAX_GUESS_POINTS = GUESS_TIERS[0].points;
+
+/** "Within 10% = 5 points · 20% = 4 · … · further = 0", for screens and rules. */
+export const SCORING_LINE = `Within ${GUESS_TIERS.map((t, i) => `${t.withinPct}% = ${t.points}${i === 0 ? " points" : ""}`).join(" · ")} · further off = 0`;
+
+/** Signed variance from the correct answer in % (+ = guessed high). Null when it can't be expressed. */
+export function variancePct(guess: number, correct: number): number | null {
+  if (correct === 0) return guess === 0 ? 0 : null;
+  return ((guess - correct) / Math.abs(correct)) * 100;
+}
+
+export function fmtVariance(v: number | null) {
+  if (v === null) return "—";
+  if (Math.abs(v) < 0.05) return "exact";
+  return `${v > 0 ? "+" : "−"}${Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}%`;
+}
+
+export type WarningKind = "FULLSCREEN" | "TAB" | "WINDOW";
+export const WARNING_LABEL: Record<WarningKind, string> = { FULLSCREEN: "left full screen", TAB: "switched tab or app", WINDOW: "clicked outside the window" };
 
 /** Percentage error of a guess (0 = exact). A correct answer of 0 only accepts 0. */
 export function guessErrorPct(guess: number, correct: number) {
@@ -38,7 +58,10 @@ export function fmtNumber(n: number | null | undefined) {
   return n.toLocaleString("en-IN", { maximumFractionDigits: 6 });
 }
 
-export type StandingRow = { teamId: string; name: string; points: number; rank: number; answered: number };
+export type StandingRow = { teamId: string; name: string; points: number; rank: number; answered: number; warnings: number };
+
+/** One team's answer to the question on screen, for the host's reveal. */
+export type RevealRow = { teamId: string; name: string; value: number; variance: number | null; points: number };
 
 export type HostQuestion = { id: string; text: string; answer: number | null; note: string };
 
@@ -53,13 +76,17 @@ export type HostState = {
   teams: { id: string; name: string }[];
   /** Teams that have saved an answer for the current question. */
   saved: number;
+  /** Every saved answer to the current question, closest first (shown only when the host reveals). */
+  reveal: RevealRow[];
+  /** Full-screen / tab-switch warnings per team, most first. */
+  warnings: { teamId: string; name: string; count: number; last: { kind: WarningKind; at: number } | null }[];
   standings: StandingRow[];
   maxMarks: number;
   /** Marks already exist for this round (e.g. from an earlier game) and must be reset before a new lobby. */
   hasResults: boolean;
 };
 
-export type ReviewRow = { index: number; text: string; value: number | null; correct: number | null; points: number | null };
+export type ReviewRow = { index: number; text: string | null; value: number | null; correct: number | null; variance: number | null; points: number | null };
 
 export type PlayerState = {
   phase: LivePhase;
@@ -68,10 +95,13 @@ export type PlayerState = {
   total: number;
   teamName: string;
   teamCount: number;
-  question: { id: string; text: string } | null;
+  /** Only the id: the question itself is shown on the host's main screen, never on team devices. */
+  question: { id: string } | null;
   /** The team's saved answer for the current question. */
   mine: { value: number; savedBy: string; savedAt: number } | null;
   answeredCount: number;
+  /** Warnings recorded for this team in this game. */
+  warnings: number;
   /** Read-only answer sheet once the host ends the round; correct answers and points only after results are published. */
   review: ReviewRow[];
   resultsPublished: boolean;

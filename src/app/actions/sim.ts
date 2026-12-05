@@ -5,7 +5,7 @@ import { db, audit } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { entryBlocker, teamStatus } from "@/lib/rounds";
 import { sanitizeDecision } from "@/lib/sim/engine";
-import { DEAL_KINDS, inputNeed, LEVERS, parseConfig, roleOf, spotPrice, type DealKind } from "@/lib/sim/model";
+import { DEAL_KINDS, inputNeed, LEVERS, parseConfig, reviewEndsAt, roleOf, spotPrice, type DealKind } from "@/lib/sim/model";
 import { marketState, maybeAdvance, placeBid, researchReport, ventureState } from "@/lib/sim/service";
 import type { FormState } from "./auth";
 
@@ -16,11 +16,12 @@ const n = (fd: FormData, k: string) => {
 };
 const rupees = (x: number) => `₹${Math.round(x).toLocaleString("en-IN")}`;
 
-/** Caller's team, its company in this round's economy, and whether it may act now. */
+/** Caller's team, its company in this round's economy, and whether it may act now. Only the captain acts: the teammate's screen is view only. */
 async function simContext(roundId: string) {
   const user = await requireRole("PARTICIPANT");
   const team = user.membership?.team;
   if (!team) throw new Error("Join a team first.");
+  if (!user.membership?.isLead) throw new Error("Your screen is view only: your captain makes the team's moves in the simulation.");
   const round = await db.round.findUnique({ where: { id: roundId }, include: { economy: true } });
   if (!round || round.type !== "SIMULATION" || !round.economy) throw new Error("Simulation not found.");
   const qualified = !!(await db.qualification.findUnique({ where: { roundId_teamId: { roundId, teamId: team.id } } }));
@@ -54,6 +55,8 @@ export async function saveDecision(_: FormState, fd: FormData): Promise<FormStat
     const { user, econ, venture, cfg } = await simContext(roundId);
     if (econ.status !== "OPEN") throw new Error(econ.status === "PAUSED" ? "The simulation is paused. Decisions reopen when it resumes." : "The decision window is closed.");
     if (econ.cycleEndsAt && econ.cycleEndsAt < new Date()) throw new Error("Time is up for this year. Wait for the organisers to process it.");
+    const opensAt = reviewEndsAt(cfg, econ.currentCycle, econ.cycleEndsAt?.getTime() ?? null);
+    if (opensAt && opensAt > Date.now()) throw new Error(`Year in review: decisions open at ${new Date(opensAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}.`);
     const role = roleOf(cfg, venture.roleKey)!;
     const state = ventureState(venture.state)!;
     const pl = marketState(econ.market, cfg).priceLevel;

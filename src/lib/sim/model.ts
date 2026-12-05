@@ -82,7 +82,9 @@ export type EconomyConfig = {
   tagline: string;
   cycles: number;
   cycleNames: string[];
-  cycleMinutes: number;
+  cycleMinutes: number; // decision window per year
+  /** Year in review: minutes after each year is processed before the next decision window opens (0 = none). */
+  reviewMinutes: number;
   autoAdvance: boolean; // process automatically when the decision window ends
   startCash: number; // base budget per team (auction bids come out of this)
   creditLimit: number; // max bank debt per startup
@@ -325,7 +327,8 @@ export const EV_TEMPLATE: EconomyConfig = {
   tagline: "Ten companies, one EV economy. Win your identity at auction, build your business over five years, strike deals with the others, and adapt as the economy moves.",
   cycles: 5,
   cycleNames: ["Year 1 · Establishment", "Year 2 · Market activity", "Year 3 · Competition", "Year 4 · Economic disruption", "Year 5 · Adaptation & settlement"],
-  cycleMinutes: 9,
+  cycleMinutes: 10,
+  reviewMinutes: 5,
   autoAdvance: true,
   startCash: 1_200_000,
   creditLimit: 1_500_000,
@@ -416,6 +419,16 @@ export function num(n: number, digits = 0) {
 
 export function pct(n: number, digits = 1) {
   return `${(n * 100).toFixed(digits)}%`;
+}
+
+/**
+ * When the year-in-review break ends and decisions open, or null when there is none. The year clock (cycleEndsAt)
+ * covers review + decisions, so pausing and "add minutes" keep working; the review is the part before the last
+ * cycleMinutes. Year 1 opens straight into decisions.
+ */
+export function reviewEndsAt(cfg: Pick<EconomyConfig, "cycleMinutes" | "reviewMinutes">, currentCycle: number, cycleEndsAt: number | null): number | null {
+  if (currentCycle <= 1 || cycleEndsAt === null || !cfg.reviewMinutes) return null;
+  return cycleEndsAt - cfg.cycleMinutes * 60_000;
 }
 
 export function parseConfig(raw: string | null | undefined): EconomyConfig {

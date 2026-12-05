@@ -29,16 +29,26 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Card({ title, action, children, className = "" }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+/** Gradient header bands for titled cards. Blue is the default; the others mark a card out (payment, results, news…). */
+export const CARD_ACCENTS = {
+  blue: "from-blue-600 via-indigo-600 to-violet-600",
+  violet: "from-indigo-600 via-violet-600 to-fuchsia-600",
+  teal: "from-sky-600 via-cyan-600 to-teal-500",
+  amber: "from-amber-500 via-orange-500 to-rose-500",
+  green: "from-emerald-600 via-teal-600 to-cyan-600",
+} as const;
+export type CardAccent = keyof typeof CARD_ACCENTS;
+
+export function Card({ title, action, children, className = "", accent = "blue" }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; accent?: CardAccent }) {
   return (
-    <section className={`glass min-w-0 overflow-x-auto rounded-3xl p-5 sm:p-6 ${className}`}>
+    <section className={`glass min-w-0 overflow-hidden rounded-3xl ${className}`}>
       {(title || action) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
+        <div className={`flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r px-5 py-3 text-white sm:px-6 ${CARD_ACCENTS[accent]}`}>
+          {title && <h2 className="text-base font-semibold text-white">{title}</h2>}
           {action}
         </div>
       )}
-      {children}
+      <div className="min-w-0 overflow-x-auto p-5 sm:p-6">{children}</div>
     </section>
   );
 }

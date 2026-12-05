@@ -86,7 +86,12 @@ export async function simLoadTemplate(fd: FormData) {
 export async function simSaveBasics(fd: FormData) {
   const admin = await requireAdmin();
   const { econ, cfg } = await econFor(fd);
-  const next: EconomyConfig = { ...cfg, cycleMinutes: clamp(n(fd, "cycleMinutes", cfg.cycleMinutes), 1, 180), autoAdvance: fd.get("autoAdvance") === "on" };
+  const next: EconomyConfig = {
+    ...cfg,
+    cycleMinutes: clamp(n(fd, "cycleMinutes", cfg.cycleMinutes), 1, 180),
+    reviewMinutes: clamp(n(fd, "reviewMinutes", cfg.reviewMinutes), 0, 30),
+    autoAdvance: fd.get("autoAdvance") === "on",
+  };
   if (econ.status === "SETUP") {
     Object.assign(next, {
       industry: s(fd, "industry") || cfg.industry,

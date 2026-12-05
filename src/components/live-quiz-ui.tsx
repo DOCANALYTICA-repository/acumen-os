@@ -53,7 +53,7 @@ export function useLivePoll<T extends { serverNow: number }>(url: string, initia
  * Sends a host command or a team's answer. Never hangs: gives up after 8 s (returns null), and the next
  * poll shows what actually happened.
  */
-export async function postLive(roundId: string, body: { command?: string; index: number; answer?: unknown }): Promise<LiveResult | null> {
+export async function postLive(roundId: string, body: { command?: string; index: number; answer?: unknown; warning?: string }): Promise<LiveResult | null> {
   const ctl = new AbortController();
   const guard = setTimeout(() => ctl.abort(), 8000);
   try {
