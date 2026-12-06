@@ -19,14 +19,21 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
   const [reveal, setReveal] = useState(false);
   const [showWarnings, setShowWarnings] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
-  const [showHint, setShowHint] = useState(false);
-  // Each question starts hidden: the answer, variances and hint show only when the host reveals them.
-  useEffect(() => { setReveal(false); setShowHint(false); }, [s.index]);
+  // Hint: shows by itself once the clock reaches s.hintAtSeconds left; the host's button overrides that either way.
+  const [hintOverride, setHintOverride] = useState<boolean | null>(null);
+  // Each question starts hidden: the answer, variances and hint show only when the host reveals them (or the hint's time comes).
+  useEffect(() => { setReveal(false); setHintOverride(null); }, [s.index]);
   const hint = s.question?.hint ?? "";
   const totalWarnings = s.warnings.reduce((a, w) => a + w.count, 0);
   useSoundUnlock();
   const clock = useCountdown(s.timer, s.serverNow);
   useCountdownBeeps(s.phase === "QUESTION" ? clock : null, s.index);
+  const hintDue = !!hint && s.hintAtSeconds > 0 && !!clock && clock.left <= s.hintAtSeconds;
+  const showHint = !!hint && (hintOverride ?? hintDue);
+  const [hintAt, setHintAt] = useState(String(s.hintAtSeconds));
+  useEffect(() => setHintAt(String(s.hintAtSeconds)), [s.hintAtSeconds]);
+  const hintAtValue = Number(hintAt);
+  const hintAtValid = hintAt.trim() !== "" && Number.isInteger(hintAtValue) && hintAtValue >= 0 && hintAtValue <= 3600;
   const [secs, setSecs] = useState(String(s.questionSeconds));
   useEffect(() => setSecs(String(s.questionSeconds)), [s.questionSeconds]);
   const secsValue = Number(secs);
@@ -86,6 +93,19 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
           <input id="secs" inputMode="numeric" value={secs} onChange={(e) => setSecs(e.target.value)} className="w-16 rounded-full border border-line bg-white px-2 py-0.5 text-right tabular-nums" />
           <button type="submit" disabled={busy || !secsValid || secsValue === s.questionSeconds} className="rounded-full bg-sky-600 px-3 py-0.5 text-xs font-semibold text-white disabled:opacity-40">Set</button>
         </form>
+        {s.hintsEnabled && (
+          <form
+            onSubmit={(e) => { e.preventDefault(); if (hintAtValid) void run("sethint", hintAtValue); }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-3 pr-1 text-sm text-ink shadow-soft"
+            title="The hint appears on this screen by itself when the timer reaches this many seconds left (0 = only when you press Show hint)."
+          >
+            <Lightbulb className="h-4 w-4" />
+            <label htmlFor="hintAt" className="font-semibold">Hint at</label>
+            <input id="hintAt" inputMode="numeric" value={hintAt} onChange={(e) => setHintAt(e.target.value)} className="w-14 rounded-full border border-line bg-white px-2 py-0.5 text-right tabular-nums" />
+            <span>s left</span>
+            <button type="submit" disabled={busy || !hintAtValid || hintAtValue === s.hintAtSeconds} className="rounded-full bg-sky-600 px-3 py-0.5 text-xs font-semibold text-white disabled:opacity-40">Set</button>
+          </form>
+        )}
         <SoundCheck kind="question" />
         <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className={`${cls.btn} ${cls.secondary}`} title="Full screen" aria-label="Full screen"><Maximize2 className="h-4 w-4" /></button>
         <Link href={`/admin/rounds/${roundId}`} className={`${cls.btn} ${cls.secondary}`}>Round settings</Link>
@@ -260,7 +280,7 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
               <button type="button" disabled={busy} onClick={() => run("pause", s.index)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Pause className="h-4 w-4" /> Pause timer</button>
             ) : null}
             {hint && (
-              <button type="button" onClick={() => setShowHint((v) => !v)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Lightbulb className="h-4 w-4" /> {showHint ? "Hide hint" : "Show hint"}</button>
+              <button type="button" onClick={() => setHintOverride(!showHint)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Lightbulb className="h-4 w-4" /> {showHint ? "Hide hint" : "Show hint"}</button>
             )}
             <button type="button" disabled={busy} onClick={() => run("addtime", 15)} className={`${cls.btn} ${cls.secondary} px-5 py-3`} title="Add 15 seconds to this question (restarts it if time was up)"><Plus className="h-4 w-4" /> 15 s</button>
             <button type="button" onClick={() => setReveal((v) => !v)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}>{reveal ? <><EyeOff className="h-4 w-4" /> Hide answer</> : <><Eye className="h-4 w-4" /> Reveal answer &amp; variances</>}</button>

@@ -5,7 +5,7 @@ import { db, parseJson } from "@/lib/db";
 import { isRoundOpen, manualSettings, quizHintsEnabled, submissionSettings, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
 import { quizMax } from "@/lib/scoring";
 import { fmtNumber, SCORING_LINE } from "@/lib/live-quiz-types";
-import { questionSeconds } from "@/lib/live-quiz";
+import { hintAtSeconds, questionSeconds } from "@/lib/live-quiz";
 import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, setQuizHints, setTestTeams, updateRound } from "@/app/actions/admin";
 import { Badge, Card, Field, PageHeader, cls, fmtDate } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -48,6 +48,7 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
   const open = isRoundOpen(round);
   const hintsOn = quizHintsEnabled(round);
   const qSeconds = questionSeconds(round.settings);
+  const hintAt = hintAtSeconds(round.settings);
 
   return (
     <>
@@ -163,8 +164,9 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
           </Card>
           <Card title="Hints" className="mb-6">
             <p className="text-sm text-ink/80">
-              Each question can store a hint. When hints are on, the host screen gets a &quot;Show hint&quot; button that puts the current question&apos;s hint
-              on the projector. When off, no hint leaves the server (not even to the host screen). Team devices never receive hints.
+              Each question can store a hint. When hints are on, the current question&apos;s hint appears on the projector by itself when the timer reaches{" "}
+              {hintAt ? `${hintAt} seconds left` : "— (automatic showing is off)"}; change that on the host screen, where a Show/Hide hint button also works any time.
+              When off, no hint leaves the server (not even to the host screen). Team devices never receive hints.
             </p>
             <form action={setQuizHints} className="mt-3 flex items-center gap-3">
               <input type="hidden" name="roundId" value={round.id} />

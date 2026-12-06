@@ -6,6 +6,8 @@ export type LiveResult = { ok: true } | { ok: false; error: string };
 
 /** Seconds teams get per question before answers lock (round.settings.questionSeconds; 0 = no timer). The host still moves on by hand. */
 export const DEFAULT_QUESTION_SECONDS = 60;
+/** With hints on, the host screen shows the hint by itself when this many seconds are left (round.settings.hintAtSeconds; 0 = only by button). */
+export const DEFAULT_HINT_AT_SECONDS = 20;
 /** Saves arriving this long after the deadline still count (network delay). */
 export const TIMER_GRACE_MS = 1000;
 
@@ -98,6 +100,8 @@ export type HostState = {
   /** Seconds per question for questions shown from now on (0 = no timer). */
   questionSeconds: number;
   hintsEnabled: boolean;
+  /** Seconds left on the clock when the hint shows by itself (0 = only by button). */
+  hintAtSeconds: number;
 };
 
 export type ReviewRow = { index: number; text: string | null; value: number | null; correct: number | null; variance: number | null; points: number | null };

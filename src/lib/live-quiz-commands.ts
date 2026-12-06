@@ -17,7 +17,7 @@ function refresh(roundId: string) {
 }
 
 /** `index` carries the question for goto, and the seconds for addtime / settime. */
-export type HostCommand = "open" | "goto" | "finish" | "reopen" | "reset" | "pause" | "resume" | "addtime" | "settime";
+export type HostCommand = "open" | "goto" | "finish" | "reopen" | "reset" | "pause" | "resume" | "addtime" | "settime" | "sethint";
 
 const MAX_QUESTION_SECONDS = 3600;
 
@@ -70,6 +70,16 @@ export async function runHostCommand(roundId: string, cmd: HostCommand, index: n
         const settings = parseJson<Record<string, unknown>>(round.settings, {});
         await db.round.update({ where: { id: roundId }, data: { settings: JSON.stringify({ ...settings, questionSeconds: index }) } });
         await audit(adminId, "quiz.timer", `${round.name}: ${index ? `${index} s per question` : "no timer"}`);
+        revalidatePath(`/admin/rounds/${roundId}`);
+        break;
+      }
+      case "sethint": {
+        // With hints on, the host screen shows the hint by itself when this many seconds are left (0 = only by button).
+        if (index < 0 || index > MAX_QUESTION_SECONDS) throw new Error("Hint time must be between 0 and 3600 seconds.");
+        const round = await db.round.findUniqueOrThrow({ where: { id: roundId } });
+        const settings = parseJson<Record<string, unknown>>(round.settings, {});
+        await db.round.update({ where: { id: roundId }, data: { settings: JSON.stringify({ ...settings, hintAtSeconds: index }) } });
+        await audit(adminId, "quiz.hint_time", `${round.name}: ${index ? `hint at ${index} s left` : "hint only by button"}`);
         revalidatePath(`/admin/rounds/${roundId}`);
         break;
       }

@@ -4,7 +4,7 @@ import { db, parseJson } from "./db";
 import { quizMax } from "./scoring";
 import { quizHintsEnabled } from "./rounds";
 import {
-  DEFAULT_QUESTION_SECONDS, NO_TIMER, TIMER_GRACE_MS, variancePct,
+  DEFAULT_HINT_AT_SECONDS, DEFAULT_QUESTION_SECONDS, NO_TIMER, TIMER_GRACE_MS, variancePct,
   type HostQuestion, type HostState, type LivePhase, type PlayerState, type QuestionTimer, type ReviewRow, type StandingRow, type WarningKind,
 } from "./live-quiz-types";
 
@@ -22,6 +22,12 @@ export async function loadLive(roundId: string) {
 export function questionSeconds(settings: string): number {
   const v = parseJson<{ questionSeconds?: unknown }>(settings, {}).questionSeconds;
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : DEFAULT_QUESTION_SECONDS;
+}
+
+/** Seconds left when the hint shows by itself, from round.settings.hintAtSeconds (default 20; 0 = only by button). */
+export function hintAtSeconds(settings: string): number {
+  const v = parseJson<{ hintAtSeconds?: unknown }>(settings, {}).hintAtSeconds;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : DEFAULT_HINT_AT_SECONDS;
 }
 
 export async function roundQuestionSeconds(roundId: string) {
@@ -94,7 +100,7 @@ export async function hostState(roundId: string): Promise<HostState> {
   const base: HostState = {
     phase: "NONE", serverNow: Date.now(), index: -1, total: questions.length, question: null,
     questions: questions.map((q) => hostQuestion(q, hintsOn)), teams: [], saved: 0, reveal: [], warnings: [], standings: [], maxMarks: quizMax(questions),
-    hasResults: !live && attemptCount > 0, timer: timerOf(live), questionSeconds: questionSeconds(settings), hintsEnabled: hintsOn,
+    hasResults: !live && attemptCount > 0, timer: timerOf(live), questionSeconds: questionSeconds(settings), hintsEnabled: hintsOn, hintAtSeconds: hintAtSeconds(settings),
   };
   if (!live) return base;
   const [teams, answers, warnings] = await Promise.all([
