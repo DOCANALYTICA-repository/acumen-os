@@ -8,7 +8,7 @@ import { bidOnLot, buyResearch, proposeContract, respondContract, saveDecision, 
 import type { FormState } from "@/app/actions/auth";
 import type { Award } from "@/lib/sim/engine";
 import {
-  DEAL_KINDS, DEFAULT_LEVER_SHARE, LEVERS, cycleName, defaultDecision, inputNeed, leverRef, leverTotal, money, num, pct, reviewEndsAt, roleOf, spotPrice,
+  DEAL_KINDS, DEFAULT_LEVER_SHARE, LEVERS, cycleName, dealMisfit, defaultDecision, fittingDeals, leverRef, leverTotal, money, num, pct, reviewEndsAt, roleOf, spotPrice,
   type DealKind, type Decision, type EconomyConfig, type FinalMetrics, type MarketState, type VentureResult, type VentureState,
 } from "@/lib/sim/model";
 import { Alert, Badge, Card, cls } from "@/components/ui";
@@ -662,14 +662,20 @@ function Deals({ data, name, newSince }: { data: WorkspaceData; name: (id: strin
 function ProposeDeal({ data }: { data: WorkspaceData }) {
   const { cfg, me, economy } = data;
   const [state, action, pending] = useActionState(proposeContract, undefined);
-  const [kind, setKind] = useState<DealKind>("SUPPLY");
+  const [pickedKind, setKind] = useState<DealKind>("SUPPLY");
   const [other, setOther] = useState("");
-  const [direction, setDirection] = useState("provide");
+  const [pickedDirection, setDirection] = useState("provide");
   const others = data.ventures.filter((v) => !v.isMe);
   const o = others.find((v) => v.id === other);
+  const allKinds = Object.keys(DEAL_KINDS) as DealKind[];
+  // Only deal types that make business sense with the chosen company are offered.
+  const fits = o ? fittingDeals(cfg, me.roleKey, o.roleKey) : allKinds;
+  const kind = fits.includes(pickedKind) ? pickedKind : fits[0];
   const k = DEAL_KINDS[kind];
+  const provideOk = !o || kind === "MARKETING" || !dealMisfit(cfg, kind, me.roleKey, o.roleKey);
+  const receiveOk = !o || (kind !== "MARKETING" && !dealMisfit(cfg, kind, o.roleKey, me.roleKey));
+  const direction = pickedDirection === "receive" ? (receiveOk ? "receive" : "provide") : provideOk ? "provide" : "receive";
   const remaining = cfg.cycles - data.currentCycle + 1;
-  const supplyOk = o && (direction === "provide" ? inputNeed(cfg, me.roleKey, o.roleKey) : inputNeed(cfg, o.roleKey, me.roleKey));
   const sellerRole = o ? (direction === "provide" ? me.roleKey : o.roleKey) : me.roleKey;
   const running = data.status === "OPEN" || data.status === "PAUSED";
   return (
@@ -678,22 +684,25 @@ function ProposeDeal({ data }: { data: WorkspaceData }) {
         <form action={action} className="space-y-3">
           <input type="hidden" name="roundId" value={data.roundId} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className={cls.label}>Deal type</span>
-              <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as DealKind)} className={cls.input}>
-                {(Object.keys(DEAL_KINDS) as DealKind[]).map((key) => <option key={key} value={key}>{DEAL_KINDS[key].label}</option>)}
-              </select></label>
             <label className="block"><span className={cls.label}>With</span>
               <select name="counterpartyId" value={other} onChange={(e) => setOther(e.target.value)} className={cls.input} required>
                 <option value="">Choose a company…</option>
                 {others.map((v) => <option key={v.id} value={v.id}>{v.companyName || v.teamName} · {roleOf(cfg, v.roleKey)?.name}</option>)}
               </select></label>
+            <label className="block"><span className={cls.label}>Deal type</span>
+              <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as DealKind)} className={cls.input}>
+                {fits.map((key) => <option key={key} value={key}>{DEAL_KINDS[key].label}</option>)}
+              </select></label>
           </div>
           <p className="text-xs text-muted">{k.blurb}</p>
+          {o && fits.length < allKinds.length && (
+            <p className="text-xs text-muted">Not offered with {roleOf(cfg, o.roleKey)?.name}: {allKinds.filter((x) => !fits.includes(x)).map((x) => DEAL_KINDS[x].label.toLowerCase()).join(", ")} (no business link between you).</p>
+          )}
           {kind !== "MARKETING" && (
             <label className="block"><span className={cls.label}>Who is the {k.provider.toLowerCase()}?</span>
               <select name="direction" value={direction} onChange={(e) => setDirection(e.target.value)} className={cls.input}>
-                <option value="provide">We are the {k.provider.toLowerCase()}</option>
-                <option value="receive">They are the {k.provider.toLowerCase()}</option>
+                <option value="provide" disabled={!provideOk}>We are the {k.provider.toLowerCase()}{provideOk ? "" : " (doesn't fit)"}</option>
+                <option value="receive" disabled={!receiveOk}>They are the {k.provider.toLowerCase()}{receiveOk ? "" : " (doesn't fit)"}</option>
               </select></label>
           )}
           <div className="grid gap-3 sm:grid-cols-3">
@@ -706,7 +715,6 @@ function ProposeDeal({ data }: { data: WorkspaceData }) {
             {kind === "LOAN" && <label className="block"><span className={cls.label}>Interest (% a year)</span><input name="ratePct" type="number" min={0} max={30} step={0.5} defaultValue={economy.interestRate} className={cls.input} /></label>}
             <label className="block"><span className={cls.label}>Years</span><input name="cycles" type="number" min={1} max={remaining} defaultValue={Math.min(3, remaining)} className={cls.input} /></label>
           </div>
-          {kind === "SUPPLY" && o && !supplyOk && <p className="text-xs text-amber-700">These two businesses have no supply relationship in that direction. Try the other direction or another deal type.</p>}
           <label className="block"><span className={cls.label}>Note (optional)</span><input name="note" maxLength={300} className={cls.input} /></label>
           <Submit pending={pending}>Send proposal</Submit>
           <Msg state={state} />

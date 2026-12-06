@@ -5,7 +5,7 @@ import { db, audit } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { entryBlocker, teamStatus } from "@/lib/rounds";
 import { sanitizeDecision } from "@/lib/sim/engine";
-import { DEAL_KINDS, inputNeed, LEVERS, parseConfig, reviewEndsAt, roleOf, spotPrice, type DealKind } from "@/lib/sim/model";
+import { DEAL_KINDS, dealMisfit, LEVERS, parseConfig, reviewEndsAt, roleOf, spotPrice, type DealKind } from "@/lib/sim/model";
 import { marketState, maybeAdvance, placeBid, researchReport, ventureState } from "@/lib/sim/service";
 import type { FormState } from "./auth";
 
@@ -108,9 +108,9 @@ export async function proposeContract(_: FormState, fd: FormData): Promise<FormS
     let units = 0;
     const amount = Math.round(n(fd, "amount"));
     let ratePct = 0;
+    const misfit = dealMisfit(cfg, kind, provider.roleKey, receiver.roleKey);
+    if (misfit) throw new Error(misfit);
     if (kind === "SUPPLY") {
-      if (!inputNeed(cfg, provider.roleKey, receiver.roleKey))
-        throw new Error(`${roleOf(cfg, receiver.roleKey)?.name} does not use ${roleOf(cfg, provider.roleKey)?.product}, so there is nothing to supply in that direction.`);
       units = Math.round(n(fd, "units") * 10) / 10;
       const spot = spotPrice(cfg, provider.roleKey, 1, pl);
       if (units <= 0 || units > 2000) throw new Error("Units per year must be between 0 and 2,000.");

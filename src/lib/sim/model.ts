@@ -243,14 +243,14 @@ export const DEFAULT_SCORING: ScoringConfig = { floor: 40, profit: 0.35, revenue
 
 const EV_ROLES: RoleDef[] = [
   {
-    key: "ev_maker", name: "EV manufacturing", product: "vehicles", blurb: "Builds electric vehicles for retail buyers and leasing companies. Needs one battery pack per vehicle.",
+    key: "ev_maker", name: "EV manufacturing", product: "vehicles", blurb: "Builds electric cars and swap-ready two-wheelers for retail buyers and leasing companies. Needs one battery pack per vehicle.",
     basePrice: 6000, unitCost: 2000, fixedCost: 90000, startCapacity: 110, capexPerUnit: 5000, refDemand: 100, elasticity: 2.0,
-    inputs: [{ role: "battery", perUnit: 1 }], drivers: [{ role: "leasing", weight: 0.5 }, { role: "charging", weight: 0.5 }],
+    inputs: [{ role: "battery", perUnit: 1 }], drivers: [{ role: "leasing", weight: 0.4 }, { role: "charging", weight: 0.4 }, { role: "swapping", weight: 0.2 }],
   },
   {
-    key: "battery", name: "Battery manufacturing", product: "battery packs", blurb: "Makes battery packs for vehicle makers, swap stations and service centres. Needs recycled material.",
-    basePrice: 2000, unitCost: 600, fixedCost: 45000, startCapacity: 220, capexPerUnit: 1500, refDemand: 80, elasticity: 1.8,
-    inputs: [{ role: "recycling", perUnit: 1 }], drivers: [{ role: "ev_maker", weight: 1 }],
+    key: "battery", name: "Battery manufacturing", product: "battery packs", blurb: "Makes battery packs for vehicle makers, swap stations, fleet workshops and battery-subscription leases. Buys its raw material from outside miners.",
+    basePrice: 2000, unitCost: 1175, fixedCost: 45000, startCapacity: 220, capexPerUnit: 1500, refDemand: 80, elasticity: 1.8,
+    inputs: [], drivers: [{ role: "ev_maker", weight: 1 }],
   },
   {
     key: "charging", name: "Charging infrastructure", product: "charging blocks (1,000 sessions)", blurb: "Runs public charging hubs. Demand grows with the number of EVs and fleets on the road.",
@@ -258,41 +258,32 @@ const EV_ROLES: RoleDef[] = [
     inputs: [{ role: "software", perUnit: 0.1 }], drivers: [{ role: "ev_maker", weight: 0.5 }, { role: "fleet", weight: 0.5 }],
   },
   {
-    key: "swapping", name: "Battery swapping", product: "swap blocks (100 swaps)", blurb: "Operates swap stations for two- and three-wheelers. Keeps a stock of battery packs.",
-    basePrice: 1250, unitCost: 350, fixedCost: 26000, startCapacity: 160, capexPerUnit: 2500, refDemand: 140, elasticity: 2.0,
-    inputs: [{ role: "battery", perUnit: 0.2 }], drivers: [{ role: "delivery", weight: 0.6 }, { role: "fleet", weight: 0.4 }],
+    key: "swapping", name: "Battery swapping", product: "swap blocks (100 swaps)", blurb: "Operates swap stations for delivery two- and three-wheelers. Keeps a stock of battery packs, runs its network on station software and sends worn packs to recyclers.",
+    basePrice: 1250, unitCost: 300, fixedCost: 26000, startCapacity: 160, capexPerUnit: 2500, refDemand: 140, elasticity: 2.0,
+    inputs: [{ role: "battery", perUnit: 0.2 }, { role: "software", perUnit: 0.05 }], drivers: [{ role: "delivery", weight: 1 }],
   },
   {
-    key: "fleet", name: "EV fleet operations", product: "fleet blocks (1,000 km)", blurb: "Runs a ride-hailing and logistics fleet. Leases vehicles, charges them and keeps them serviced.",
-    basePrice: 2500, unitCost: 450, fixedCost: 80000, startCapacity: 180, capexPerUnit: 4000, refDemand: 160, elasticity: 2.0,
-    inputs: [{ role: "leasing", perUnit: 0.2 }, { role: "charging", perUnit: 0.25 }, { role: "maintenance", perUnit: 0.15 }, { role: "software", perUnit: 0.1 }],
-    drivers: [{ role: "charging", weight: 1 }],
+    key: "fleet", name: "EV fleet operations", product: "fleet blocks (1,000 km)", blurb: "Runs a ride-hailing and logistics fleet. Leases vehicles, charges them, services them in its own workshops with replacement packs, and hires them out to delivery firms.",
+    basePrice: 2500, unitCost: 655, fixedCost: 80000, startCapacity: 180, capexPerUnit: 4000, refDemand: 160, elasticity: 2.0,
+    inputs: [{ role: "leasing", perUnit: 0.2 }, { role: "charging", perUnit: 0.25 }, { role: "battery", perUnit: 0.03 }],
+    drivers: [{ role: "charging", weight: 0.6 }, { role: "delivery", weight: 0.4 }],
   },
   {
-    key: "delivery", name: "Last-mile delivery", product: "delivery blocks (100 orders)", blurb: "Delivers parcels and food. Hires fleet capacity and depends on fast battery swaps.",
-    basePrice: 2000, unitCost: 400, fixedCost: 70000, startCapacity: 220, capexPerUnit: 3000, refDemand: 200, elasticity: 2.2,
-    inputs: [{ role: "fleet", perUnit: 0.2 }, { role: "swapping", perUnit: 0.25 }, { role: "software", perUnit: 0.05 }],
+    key: "delivery", name: "Last-mile delivery", product: "delivery blocks (100 orders)", blurb: "Delivers parcels and food. Hires fleet capacity, depends on fast battery swaps, tops up at public chargers and dispatches with routing software.",
+    basePrice: 2000, unitCost: 300, fixedCost: 70000, startCapacity: 220, capexPerUnit: 3000, refDemand: 200, elasticity: 2.2,
+    inputs: [{ role: "fleet", perUnit: 0.2 }, { role: "swapping", perUnit: 0.2 }, { role: "charging", perUnit: 0.1 }, { role: "software", perUnit: 0.05 }],
     drivers: [{ role: "swapping", weight: 1 }],
   },
   {
-    key: "leasing", name: "Vehicle leasing & financing", product: "lease-years", blurb: "Buys vehicles and leases them to fleets and households. Lives on spreads and utilisation.",
-    basePrice: 2000, unitCost: 150, fixedCost: 40000, startCapacity: 170, capexPerUnit: 2500, refDemand: 150, elasticity: 1.8,
-    inputs: [{ role: "ev_maker", perUnit: 0.2 }], drivers: [{ role: "ev_maker", weight: 0.6 }, { role: "fleet", weight: 0.4 }],
+    key: "leasing", name: "Vehicle leasing & financing", product: "lease-years", blurb: "Buys vehicles and leases them to fleets and households, with telematics and a battery-subscription plan bundled into every lease. Lives on spreads and utilisation.",
+    basePrice: 2000, unitCost: 30, fixedCost: 40000, startCapacity: 170, capexPerUnit: 2500, refDemand: 150, elasticity: 1.8,
+    inputs: [{ role: "ev_maker", perUnit: 0.2 }, { role: "battery", perUnit: 0.03 }, { role: "software", perUnit: 0.05 }],
+    drivers: [{ role: "ev_maker", weight: 0.6 }, { role: "fleet", weight: 0.4 }],
   },
   {
-    key: "recycling", name: "Battery recycling", product: "material lots", blurb: "Recovers lithium, nickel and cobalt from used packs and sells material back to battery makers.",
-    basePrice: 500, unitCost: 180, fixedCost: 34000, startCapacity: 320, capexPerUnit: 800, refDemand: 150, elasticity: 1.6,
-    inputs: [], drivers: [{ role: "battery", weight: 0.7 }, { role: "ev_maker", weight: 0.3 }],
-  },
-  {
-    key: "software", name: "Fleet management software", product: "subscriptions", blurb: "Sells routing, telematics and charging-optimisation software to operators. High fixed cost, tiny unit cost.",
+    key: "software", name: "Fleet management software", product: "subscriptions", blurb: "Sells routing, telematics and network software to charging hubs, swap stations, delivery firms and leasing companies. High fixed cost, tiny unit cost.",
     basePrice: 900, unitCost: 80, fixedCost: 110000, startCapacity: 400, capexPerUnit: 600, refDemand: 180, elasticity: 1.8,
-    inputs: [], drivers: [{ role: "fleet", weight: 0.5 }, { role: "delivery", weight: 0.5 }],
-  },
-  {
-    key: "maintenance", name: "EV maintenance & servicing", product: "service jobs", blurb: "Services vehicles for households and fleets. Uses battery packs for replacements.",
-    basePrice: 1000, unitCost: 300, fixedCost: 55000, startCapacity: 200, capexPerUnit: 2000, refDemand: 180, elasticity: 2.0,
-    inputs: [{ role: "battery", perUnit: 0.08 }], drivers: [{ role: "ev_maker", weight: 0.5 }, { role: "fleet", weight: 0.5 }],
+    inputs: [], drivers: [{ role: "delivery", weight: 0.4 }, { role: "charging", weight: 0.3 }, { role: "swapping", weight: 0.3 }],
   },
 ];
 
@@ -308,7 +299,7 @@ const EV_RESOURCES: AuctionResource[] = [
 ];
 
 const EV_EVENTS: EventPreset[] = [
-  { key: "lithium", title: "Lithium supply shock", description: "Export curbs in a major producing country tighten lithium supply. Battery inputs get expensive and recycled material is in demand.", effects: { spot: { battery: 1.4, recycling: 1.3 }, cost: { battery: 1.15 }, demand: { recycling: 1.3 } } },
+  { key: "lithium", title: "Lithium supply shock", description: "Export curbs in a major producing country tighten lithium supply. Battery makers' material costs jump and outside battery packs get expensive.", effects: { spot: { battery: 1.4 }, cost: { battery: 1.25 } } },
   { key: "rates", title: "Interest rate hike", description: "The central bank raises rates by 3 percentage points to fight inflation. Borrowing costs rise for the rest of the game.", effects: { interestDelta: 3, demand: { leasing: 0.9 } } },
   { key: "subsidy", title: "EV purchase subsidy", description: "The government extends purchase subsidies for electric vehicles. Retail demand for EVs and leases jumps.", effects: { demand: { ev_maker: 1.15, leasing: 1.1 }, adoptionDelta: 0.05 } },
   { key: "shared", title: "Shift to shared mobility", description: "Commuters move from owning to sharing. Fleets and deliveries grow; private EV purchases soften.", effects: { demand: { fleet: 1.2, delivery: 1.1, ev_maker: 0.9 } } },
@@ -324,7 +315,7 @@ const EV_EVENTS: EventPreset[] = [
 
 export const EV_TEMPLATE: EconomyConfig = {
   industry: "Electric Mobility",
-  tagline: "Ten companies, one EV economy. Win your identity at auction, build your business over five years, strike deals with the others, and adapt as the economy moves.",
+  tagline: "Eight companies, one EV economy. Win your identity at auction, build your business over five years, strike deals with the others, and adapt as the economy moves.",
   cycles: 5,
   cycleNames: ["Year 1 · Establishment", "Year 2 · Market activity", "Year 3 · Competition", "Year 4 · Economic disruption", "Year 5 · Adaptation & settlement"],
   cycleMinutes: 10,
@@ -359,7 +350,7 @@ export const EV_TEMPLATE: EconomyConfig = {
 };
 
 export const TEMPLATES: Record<string, { label: string; config: EconomyConfig }> = {
-  "ev-mobility": { label: "Electric Mobility (10 companies)", config: EV_TEMPLATE },
+  "ev-mobility": { label: "Electric Mobility (8 companies)", config: EV_TEMPLATE },
 };
 
 export function roleOf(cfg: EconomyConfig, key: string) {
@@ -369,6 +360,39 @@ export function roleOf(cfg: EconomyConfig, key: string) {
 /** Can a startup of role `sellerRole` supply `buyerRole`? Only when the buyer uses it as an input. */
 export function inputNeed(cfg: EconomyConfig, sellerRole: string, buyerRole: string) {
   return roleOf(cfg, buyerRole)?.inputs.find((i) => i.role === sellerRole) ?? null;
+}
+
+/** Do two roles do business together: one supplies the other, or one's activity grows the other's market? */
+export function rolesLinked(cfg: EconomyConfig, a: string, b: string) {
+  const ra = roleOf(cfg, a), rb = roleOf(cfg, b);
+  if (!ra || !rb) return false;
+  return !!(inputNeed(cfg, a, b) || inputNeed(cfg, b, a) || ra.drivers.some((d) => d.role === b) || rb.drivers.some((d) => d.role === a));
+}
+
+/**
+ * Why a deal between these roles makes no business sense, or null if it does.
+ * Supply: the buyer must use the seller's product. Licence: same business or linked businesses.
+ * Co-marketing: linked businesses that share customers (not rivals). Loans: anyone.
+ */
+export function dealMisfit(cfg: EconomyConfig, kind: DealKind, providerRole: string, receiverRole: string): string | null {
+  const p = roleOf(cfg, providerRole), r = roleOf(cfg, receiverRole);
+  if (!p || !r) return "Unknown business.";
+  switch (kind) {
+    case "SUPPLY":
+      return inputNeed(cfg, providerRole, receiverRole) ? null : `${r.name} does not use ${p.product}, so there is nothing to supply in that direction.`;
+    case "LICENSE":
+      return providerRole === receiverRole || rolesLinked(cfg, providerRole, receiverRole) ? null : `${p.name} and ${r.name} work on unrelated technology, so a licence would not help.`;
+    case "MARKETING":
+      if (providerRole === receiverRole) return "You sell the same thing, so you are rivals for the same customers: a joint campaign makes no sense.";
+      return rolesLinked(cfg, providerRole, receiverRole) ? null : `${p.name} and ${r.name} do not share customers, so a joint campaign would not help either side.`;
+    case "LOAN":
+      return null;
+  }
+}
+
+/** Deal kinds that make sense between two roles, in at least one direction. */
+export function fittingDeals(cfg: EconomyConfig, mine: string, theirs: string): DealKind[] {
+  return (Object.keys(DEAL_KINDS) as DealKind[]).filter((k) => !dealMisfit(cfg, k, mine, theirs) || !dealMisfit(cfg, k, theirs, mine));
 }
 
 export function spotPrice(cfg: EconomyConfig, roleKey: string, mult = 1, priceLevel = 1) {
