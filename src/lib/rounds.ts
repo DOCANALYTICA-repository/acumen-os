@@ -95,6 +95,14 @@ export function testTeamIds(round: Pick<Round, "settings">): string[] {
   return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : [];
 }
 
+/**
+ * Guesstimate hints switch (round.settings.hintsEnabled, off by default). Hints are stored on each question but nothing
+ * sends them to teams yet; a future player-facing hint feature must check this first.
+ */
+export function quizHintsEnabled(round: Pick<Round, "settings">): boolean {
+  return parseJson<{ hintsEnabled?: unknown }>(round.settings, {}).hintsEnabled === true;
+}
+
 /** The organisers have opened it: live now, or finished. Draft and not-yet-started rounds stay hidden from teams. */
 export function isRoundOpen(round: Pick<Round, "status" | "startsAt" | "endsAt">) {
   const st = effectiveStatus(round);

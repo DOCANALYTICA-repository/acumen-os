@@ -4,6 +4,15 @@ export type LivePhase = "NONE" | "LOBBY" | "QUESTION" | "FINISHED";
 
 export type LiveResult = { ok: true } | { ok: false; error: string };
 
+/** Seconds teams get per question before answers lock (round.settings.questionSeconds; 0 = no timer). The host still moves on by hand. */
+export const DEFAULT_QUESTION_SECONDS = 60;
+/** Saves arriving this long after the deadline still count (network delay). */
+export const TIMER_GRACE_MS = 1000;
+
+/** Current question's clock: a running deadline, or the time left while the host has paused it. Both null = no timer. */
+export type QuestionTimer = { endsAt: number | null; pausedLeftMs: number | null };
+export const NO_TIMER: QuestionTimer = { endsAt: null, pausedLeftMs: null };
+
 /** Points by how far a guess is from the correct answer: within 10% = 5, 20% = 4, 30% = 3, 40% = 2, 50% = 1, further = 0. */
 export const GUESS_TIERS: { withinPct: number; points: number }[] = [
   { withinPct: 10, points: 5 },
@@ -63,7 +72,8 @@ export type StandingRow = { teamId: string; name: string; points: number; rank: 
 /** One team's answer to the question on screen, for the host's reveal. */
 export type RevealRow = { teamId: string; name: string; value: number; variance: number | null; points: number };
 
-export type HostQuestion = { id: string; text: string; answer: number | null; note: string };
+/** `hint` is "" unless the round's hints switch is on. Teams never receive hints (PlayerState has no question text). */
+export type HostQuestion = { id: string; text: string; answer: number | null; note: string; hint: string };
 
 export type HostState = {
   phase: LivePhase;
@@ -84,6 +94,10 @@ export type HostState = {
   maxMarks: number;
   /** Marks already exist for this round (e.g. from an earlier game) and must be reset before a new lobby. */
   hasResults: boolean;
+  timer: QuestionTimer;
+  /** Seconds per question for questions shown from now on (0 = no timer). */
+  questionSeconds: number;
+  hintsEnabled: boolean;
 };
 
 export type ReviewRow = { index: number; text: string | null; value: number | null; correct: number | null; variance: number | null; points: number | null };
@@ -105,4 +119,6 @@ export type PlayerState = {
   /** Read-only answer sheet once the host ends the round; correct answers and points only after results are published. */
   review: ReviewRow[];
   resultsPublished: boolean;
+  timer: QuestionTimer;
+  questionSeconds: number;
 };

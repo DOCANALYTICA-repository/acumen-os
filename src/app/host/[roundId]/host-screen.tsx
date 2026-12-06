@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, Lock, Maximize2, Users } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, Lightbulb, Lock, Maximize2, Pause, Play, Plus, Timer, Users } from "lucide-react";
 import { fmtNumber, fmtVariance, SCORING_LINE, WARNING_LABEL, type HostState, type LiveResult } from "@/lib/live-quiz-types";
-import { postLive, useLivePoll } from "@/components/live-quiz-ui";
+import { fmtClock, postLive, useCountdown, useCountdownBeeps, useLivePoll } from "@/components/live-quiz-ui";
+import { SoundCheck, useSoundUnlock } from "@/components/sound";
 import { askConfirm } from "@/components/confirm";
 import { cls } from "@/components/ui";
 
@@ -18,9 +19,18 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
   const [reveal, setReveal] = useState(false);
   const [showWarnings, setShowWarnings] = useState(false);
   useEffect(() => setOrigin(window.location.origin), []);
-  // Each question starts hidden: the answer and variances show only when the host reveals them.
-  useEffect(() => setReveal(false), [s.index]);
+  const [showHint, setShowHint] = useState(false);
+  // Each question starts hidden: the answer, variances and hint show only when the host reveals them.
+  useEffect(() => { setReveal(false); setShowHint(false); }, [s.index]);
+  const hint = s.question?.hint ?? "";
   const totalWarnings = s.warnings.reduce((a, w) => a + w.count, 0);
+  useSoundUnlock();
+  const clock = useCountdown(s.timer, s.serverNow);
+  useCountdownBeeps(s.phase === "QUESTION" ? clock : null, s.index);
+  const [secs, setSecs] = useState(String(s.questionSeconds));
+  useEffect(() => setSecs(String(s.questionSeconds)), [s.questionSeconds]);
+  const secsValue = Number(secs);
+  const secsValid = secs.trim() !== "" && Number.isInteger(secsValue) && secsValue >= 0 && secsValue <= 3600;
 
   const run = useCallback(
     async (command: string, index: number, confirmText?: string) => {
@@ -66,6 +76,17 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
         <button type="button" onClick={() => setShowWarnings((v) => !v)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold shadow-soft ${totalWarnings ? "bg-red-600 text-white" : "bg-white/80 text-ink"}`} aria-expanded={showWarnings}>
           <AlertTriangle className="h-4 w-4" /> {totalWarnings} warning{totalWarnings === 1 ? "" : "s"}
         </button>
+        <form
+          onSubmit={(e) => { e.preventDefault(); if (secsValid) void run("settime", secsValue); }}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-3 pr-1 text-sm text-ink shadow-soft"
+          title="Seconds teams get to answer each question before answers lock (0 = no timer). Applies from the next question you show."
+        >
+          <Timer className="h-4 w-4" />
+          <label htmlFor="secs" className="font-semibold">Seconds per question</label>
+          <input id="secs" inputMode="numeric" value={secs} onChange={(e) => setSecs(e.target.value)} className="w-16 rounded-full border border-line bg-white px-2 py-0.5 text-right tabular-nums" />
+          <button type="submit" disabled={busy || !secsValid || secsValue === s.questionSeconds} className="rounded-full bg-sky-600 px-3 py-0.5 text-xs font-semibold text-white disabled:opacity-40">Set</button>
+        </form>
+        <SoundCheck kind="question" />
         <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className={`${cls.btn} ${cls.secondary}`} title="Full screen" aria-label="Full screen"><Maximize2 className="h-4 w-4" /></button>
         <Link href={`/admin/rounds/${roundId}`} className={`${cls.btn} ${cls.secondary}`}>Round settings</Link>
       </header>
@@ -109,6 +130,7 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
               <h2 className="mt-1 text-3xl font-bold text-ink sm:text-5xl">Sign in at <span className="text-sky-700">{origin.replace(/^https?:\/\//, "") || "the Acumen site"}</span></h2>
               <p className="mt-3 text-lg text-muted sm:text-xl">Then open <strong className="text-ink">Dashboard → Round {roundOrder}</strong>. Answer each question with one number and press Save.</p>
               <p className="mt-2 text-muted">{SCORING_LINE}</p>
+              {s.questionSeconds > 0 && <p className="mt-1 text-muted">Each question: <strong className="text-ink">{s.questionSeconds} seconds</strong> to save an answer.</p>}
               <p className="mt-1 text-sm text-muted">Questions appear only on this screen. Teams stay in full screen; leaving it is logged as a warning.</p>
             </div>
             <div className="mt-10 flex items-center justify-center gap-3 text-2xl font-bold text-ink"><Users className="h-7 w-7" /> {s.teams.length} {s.teams.length === 1 ? "team" : "teams"} joined</div>
@@ -125,8 +147,25 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
         {s.phase === "QUESTION" && s.question && (
           <div className="flex flex-1 flex-col">
             <p className="text-center text-lg font-semibold uppercase tracking-wide text-muted">Question {s.index + 1} of {s.total}</p>
+            {clock && (
+              <div className="mt-4 flex justify-center" role="timer" aria-live="off">
+                <div className={`inline-flex items-center gap-3 rounded-full px-8 py-2 text-5xl font-bold tabular-nums shadow-soft sm:text-6xl ${
+                  clock.paused ? "bg-amber-100 text-amber-900" : clock.left === 0 ? "bg-red-600 text-white" : clock.left <= 10 ? "animate-pulse bg-red-100 text-red-700" : "bg-white/90 text-ink"
+                }`}>
+                  {clock.paused ? <Pause className="h-9 w-9" /> : <Timer className="h-9 w-9" />}
+                  {clock.left === 0 && !clock.paused ? "Time's up" : fmtClock(clock.left)}
+                </div>
+              </div>
+            )}
             <div className="flex flex-1 items-center justify-center">
-              <h2 className="max-w-5xl text-center text-3xl font-bold leading-tight text-ink sm:text-5xl">{s.question.text}</h2>
+              <div className="flex flex-col items-center">
+                <h2 className="max-w-5xl text-center text-3xl font-bold leading-tight text-ink sm:text-5xl">{s.question.text}</h2>
+                {showHint && hint && (
+                  <p className="mt-5 flex max-w-4xl items-center gap-3 rounded-2xl bg-amber-50 px-6 py-3 text-center text-xl font-semibold text-amber-900 sm:text-2xl">
+                    <Lightbulb className="h-7 w-7 shrink-0" /> Hint: {hint}
+                  </p>
+                )}
+              </div>
             </div>
             {reveal && (
               <div className="mx-auto mb-6 w-full max-w-4xl">
@@ -215,6 +254,15 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
           <>
             <button type="button" disabled={busy || !canPrev} onClick={() => go(-1)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><ChevronLeft className="h-4 w-4" /> Previous</button>
             <button type="button" disabled={busy || !canNext} onClick={() => go(1)} className={`${cls.btn} ${cls.primary} px-6 py-3`}>Next <ChevronRight className="h-4 w-4" /></button>
+            {s.timer.pausedLeftMs !== null ? (
+              <button type="button" disabled={busy} onClick={() => run("resume", s.index)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Play className="h-4 w-4" /> Resume timer</button>
+            ) : s.timer.endsAt !== null && clock && clock.left > 0 ? (
+              <button type="button" disabled={busy} onClick={() => run("pause", s.index)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Pause className="h-4 w-4" /> Pause timer</button>
+            ) : null}
+            {hint && (
+              <button type="button" onClick={() => setShowHint((v) => !v)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}><Lightbulb className="h-4 w-4" /> {showHint ? "Hide hint" : "Show hint"}</button>
+            )}
+            <button type="button" disabled={busy} onClick={() => run("addtime", 15)} className={`${cls.btn} ${cls.secondary} px-5 py-3`} title="Add 15 seconds to this question (restarts it if time was up)"><Plus className="h-4 w-4" /> 15 s</button>
             <button type="button" onClick={() => setReveal((v) => !v)} className={`${cls.btn} ${cls.secondary} px-5 py-3`}>{reveal ? <><EyeOff className="h-4 w-4" /> Hide answer</> : <><Eye className="h-4 w-4" /> Reveal answer &amp; variances</>}</button>
             <span className="text-xs text-muted">← / → also work</span>
           </>

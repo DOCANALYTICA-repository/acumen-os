@@ -103,6 +103,7 @@ model Question {
   negativeMarks Float  @default(0) // unused by the live quiz
   timeLimit     Int    @default(20) // live quiz: seconds to answer
   explanation   String @default("")
+  hint          String @default("") // guesstimate hint: admin-only for now; round.settings.hintsEnabled gates any future player use
 
   round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
 }

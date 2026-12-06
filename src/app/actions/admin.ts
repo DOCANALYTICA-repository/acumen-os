@@ -81,7 +81,19 @@ export async function setTestTeams(fd: FormData) {
   refresh("/admin/rounds", `/admin/rounds/${id}`, "/dashboard");
 }
 
-/** Guesstimate question: text plus one numeric correct answer (and an optional note shown with the answer). */
+/** Guesstimate hints switch, kept in round.settings.hintsEnabled. Off by default; nothing shows hints to teams yet. */
+export async function setQuizHints(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, "roundId");
+  const round = await db.round.findUniqueOrThrow({ where: { id } });
+  const on = s(fd, "enabled") === "1";
+  const settings = parseJson<Record<string, unknown>>(round.settings, {});
+  await db.round.update({ where: { id }, data: { settings: JSON.stringify({ ...settings, hintsEnabled: on }) } });
+  await audit(admin.id, "round.hints", `${round.name}: hints ${on ? "on" : "off"}`);
+  refresh(`/admin/rounds/${id}`);
+}
+
+/** Guesstimate question: text plus one numeric correct answer (and an optional note shown with the answer, and an admin-only hint). */
 export async function addQuestion(fd: FormData) {
   await requireAdmin();
   const roundId = s(fd, "roundId");
@@ -91,7 +103,7 @@ export async function addQuestion(fd: FormData) {
   if (answer === null) throw new Error("The correct answer must be a single number.");
   const count = await db.question.count({ where: { roundId } });
   await db.question.create({
-    data: { roundId, type: "NUMBER", text, options: "[]", answer: JSON.stringify(answer), marks: MAX_GUESS_POINTS, explanation: s(fd, "explanation"), order: count },
+    data: { roundId, type: "NUMBER", text, options: "[]", answer: JSON.stringify(answer), marks: MAX_GUESS_POINTS, explanation: s(fd, "explanation"), hint: s(fd, "hint"), order: count },
   });
   refresh(`/admin/rounds/${roundId}`);
 }
@@ -109,7 +121,7 @@ export async function moveQuestion(fd: FormData) {
   refresh(`/admin/rounds/${q.roundId}`);
 }
 
-/** CSV columns: question,answer[,note]. Quote cells that contain commas. */
+/** CSV columns: question,answer[,note[,hint]]. Quote cells that contain commas. */
 export async function importQuestions(fd: FormData) {
   await requireAdmin();
   const roundId = s(fd, "roundId");
@@ -121,11 +133,11 @@ export async function importQuestions(fd: FormData) {
   for (const [i, line] of lines.entries()) {
     if (i === 0 && /^"?question/i.test(line)) continue;
     const cols = line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim()) ?? [];
-    const [text, ans, note] = cols;
+    const [text, ans, note, hint] = cols;
     const answer = parseGuess(ans ?? "");
     if (!text || answer === null) { skipped.push(i + 1); continue; }
     await db.question.create({
-      data: { roundId, type: "NUMBER", text, options: "[]", answer: JSON.stringify(answer), marks: MAX_GUESS_POINTS, explanation: note ?? "", order: order++ },
+      data: { roundId, type: "NUMBER", text, options: "[]", answer: JSON.stringify(answer), marks: MAX_GUESS_POINTS, explanation: note ?? "", hint: hint ?? "", order: order++ },
     });
   }
   refresh(`/admin/rounds/${roundId}`);

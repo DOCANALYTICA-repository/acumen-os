@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { parseConfig } from "@/lib/sim/model";
 import { db, parseJson } from "@/lib/db";
-import { isRoundOpen, manualSettings, submissionSettings, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
+import { isRoundOpen, manualSettings, quizHintsEnabled, submissionSettings, testTeamIds, TYPE_LABEL } from "@/lib/rounds";
 import { quizMax } from "@/lib/scoring";
 import { fmtNumber, SCORING_LINE } from "@/lib/live-quiz-types";
-import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, setTestTeams, updateRound } from "@/app/actions/admin";
+import { questionSeconds } from "@/lib/live-quiz";
+import { addQuestion, deleteQuestion, importQuestions, moveQuestion, saveRubric, setManualScore, setOffPlatformScore, setQuizHints, setTestTeams, updateRound } from "@/app/actions/admin";
 import { Badge, Card, Field, PageHeader, cls, fmtDate } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -45,6 +46,8 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
   const testers = testTeamIds(round);
   const allTeams = await db.team.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
   const open = isRoundOpen(round);
+  const hintsOn = quizHintsEnabled(round);
+  const qSeconds = questionSeconds(round.settings);
 
   return (
     <>
@@ -145,6 +148,10 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
               End the round to lock answers: teams then see a read-only answer sheet, and marks are saved here.
             </p>
             <p className="mt-2 text-sm text-ink/80">Scoring per question: {SCORING_LINE} (max {max} for {round.questions.length} questions).</p>
+            <p className="mt-2 text-sm text-ink/80">
+              Timer: {qSeconds ? `teams get ${qSeconds} seconds per question, with beeps at 10 and 5–1 seconds left; answers lock at 0 and you press Next to move on` : "off"}.
+              Change it, pause, or add 15 s from the host screen.
+            </p>
             <p className="mt-2 text-sm text-muted">
               {round.liveQuiz
                 ? round.liveQuiz.status === "FINISHED" ? "Round ended. Answers are locked."
@@ -154,6 +161,18 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
             </p>
             <Link href={`/host/${round.id}`} className={`${cls.btn} ${cls.primary} mt-4`}>Open host screen</Link>
           </Card>
+          <Card title="Hints" className="mb-6">
+            <p className="text-sm text-ink/80">
+              Each question can store a hint. When hints are on, the host screen gets a &quot;Show hint&quot; button that puts the current question&apos;s hint
+              on the projector. When off, no hint leaves the server (not even to the host screen). Team devices never receive hints.
+            </p>
+            <form action={setQuizHints} className="mt-3 flex items-center gap-3">
+              <input type="hidden" name="roundId" value={round.id} />
+              <input type="hidden" name="enabled" value={hintsOn ? "0" : "1"} />
+              <Badge tone={hintsOn ? "green" : "gray"}>Hints {hintsOn ? "on" : "off"}</Badge>
+              <SubmitButton variant="secondary">{hintsOn ? "Turn hints off" : "Turn hints on"}</SubmitButton>
+            </form>
+          </Card>
           <Card title={`Questions (${round.questions.length})`} className="mb-6">
             {round.liveQuiz && <p className="mb-3 text-xs text-amber-800">A game is open: question order was fixed when the lobby opened. Changes here apply after a reset.</p>}
             <ol className="space-y-3">
@@ -162,6 +181,7 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
                   <div className="text-sm">
                     <div className="font-medium text-ink">{i + 1}. {q.text}</div>
                     <div className="mt-1 text-xs"><Badge tone="green">Answer: {fmtNumber(parseJson<number | null>(q.answer, null))}</Badge>{q.explanation && <span className="ml-2 text-muted">{q.explanation}</span>}</div>
+                    {q.hint && <div className="mt-1 text-xs text-muted">Hint (admin only): {q.hint}</div>}
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <form action={moveQuestion}><input type="hidden" name="id" value={q.id} /><input type="hidden" name="dir" value="up" /><SubmitButton variant="secondary" className="px-2 py-1 text-xs" disabled={i === 0}>↑</SubmitButton></form>
@@ -179,11 +199,12 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
                 <Field label="Question"><textarea name="text" rows={2} required className={cls.input} placeholder="How many cups of tea are sold in India each day?" /></Field>
                 <Field label="Correct answer" hint="One number. Commas are fine (e.g. 1,200,000)."><input name="answer" required inputMode="decimal" className={cls.input} /></Field>
                 <Field label="Note (optional)" hint="Shown with the answer, e.g. the source or unit"><input name="explanation" className={cls.input} /></Field>
+                <Field label="Hint (optional)" hint="Stored only; not shown to teams"><input name="hint" className={cls.input} /></Field>
                 <SubmitButton>Add question</SubmitButton>
               </form>
             </Card>
             <Card title="Import from CSV">
-              <p className="mb-3 text-sm text-muted">Columns: <code>question,answer,note</code> (note optional). Put quotes around any cell that contains a comma.</p>
+              <p className="mb-3 text-sm text-muted">Columns: <code>question,answer,note,hint</code> (note and hint optional). Put quotes around any cell that contains a comma.</p>
               <pre className="mb-3 overflow-x-auto rounded bg-surface p-2 text-xs">&quot;How many petrol pumps are there in India?&quot;,90000,PPAC 2024</pre>
               <form action={importQuestions} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="roundId" value={round.id} />

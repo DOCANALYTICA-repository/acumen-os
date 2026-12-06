@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Calculator as CalcIcon, Check, Lock, Maximize2, MonitorPlay } from "lucide-react";
+import { AlertTriangle, Calculator as CalcIcon, Check, Lock, Maximize2, MonitorPlay, Pause, Timer } from "lucide-react";
 import { fmtNumber, fmtVariance, parseGuess, SCORING_LINE, WARNING_LABEL, type PlayerState, type WarningKind } from "@/lib/live-quiz-types";
 import { Calculator } from "@/components/calculator";
-import { postLive, useLivePoll } from "@/components/live-quiz-ui";
+import { fmtClock, postLive, useCountdown, useLivePoll } from "@/components/live-quiz-ui";
 import { cls } from "@/components/ui";
 import { SoundCheck, playSound, useSoundUnlock } from "@/components/sound";
 
@@ -63,7 +63,13 @@ function useFullscreenGuard(roundId: string, playing: boolean, index: number) {
     if (!playing && document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
   }, [playing]);
 
-  const enter = () => document.documentElement.requestFullscreen?.().catch(() => setSupported(false));
+  // Some embedded browsers refuse full screen without ever answering; don't leave the team stuck behind the overlay.
+  const enter = () => {
+    const p = document.documentElement.requestFullscreen?.();
+    if (!p) return setSupported(false);
+    p.catch(() => setSupported(false));
+    setTimeout(() => { if (!document.fullscreenElement) setSupported(false); }, 3000);
+  };
   return { supported, isFull, enter, notice, clearNotice: () => setNotice(null), sent };
 }
 
@@ -117,6 +123,8 @@ export function LivePlayer({ roundId, initial }: { roundId: string; initial: Pla
     }
   }
 
+  const clock = useCountdown(s.timer, s.serverNow);
+  const timeUp = s.phase === "QUESTION" && !!clock && !clock.paused && clock.left === 0;
   const parsed = parseGuess(value);
   const unsaved = dirty && parsed !== savedValue;
   const warnings = Math.max(s.warnings, 0);
@@ -172,6 +180,7 @@ export function LivePlayer({ roundId, initial }: { roundId: string; initial: Pla
             <li>• <strong>Questions appear only on the main screen.</strong> Read them there; this page is your answer box and calculator.</li>
             <li>• Answer each question with one number and press <strong>Save</strong>. Any teammate can save; the latest save counts.</li>
             <li>• You can change your answer while the host is on that question, including if the host goes back to it.</li>
+            {s.questionSeconds > 0 && <li>• <strong>Each question has {s.questionSeconds} seconds.</strong> Save before the timer reaches 0: answers lock when time is up.</li>}
             <li>• Stay in full screen. Leaving it or switching tab/app adds a warning the organisers can see.</li>
             <li>• Scoring: {SCORING_LINE}.</li>
           </ul>
@@ -184,10 +193,17 @@ export function LivePlayer({ roundId, initial }: { roundId: string; initial: Pla
         <div className="glass rounded-3xl p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 text-lg font-bold text-white">{s.index + 1}</div>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">Question {s.index + 1} of {s.total}</p>
               <p className="flex items-center gap-1.5 text-lg font-semibold text-ink"><MonitorPlay className="h-5 w-5 text-indigo-600" /> Read it on the main screen</p>
             </div>
+            {clock && (
+              <div role="timer" className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-2xl font-bold tabular-nums ${
+                clock.paused ? "bg-amber-100 text-amber-900" : clock.left === 0 ? "bg-red-600 text-white" : clock.left <= 10 ? "bg-red-100 text-red-700" : "bg-white/90 text-ink"
+              }`}>
+                {clock.paused ? <Pause className="h-5 w-5" /> : <Timer className="h-5 w-5" />}{fmtClock(clock.left)}
+              </div>
+            )}
           </div>
           <form onSubmit={save} className="mt-6 space-y-3">
             <label htmlFor="guess" className={cls.label}>Your team&apos;s answer (one number)</label>
@@ -202,9 +218,10 @@ export function LivePlayer({ roundId, initial }: { roundId: string; initial: Pla
               aria-describedby="guess-status"
             />
             {parsed !== null && value.trim() && <p className="text-sm text-muted">Reads as <strong className="text-ink">{fmtNumber(parsed)}</strong></p>}
-            <button type="submit" disabled={sending || !value.trim()} className={`${cls.btn} ${cls.primary} w-full py-4 text-lg`}>{sending ? "Saving…" : s.mine ? "Update answer" : "Save answer"}</button>
+            <button type="submit" disabled={sending || !value.trim() || timeUp} className={`${cls.btn} ${cls.primary} w-full py-4 text-lg`}>{sending ? "Saving…" : timeUp ? "Time's up" : s.mine ? "Update answer" : "Save answer"}</button>
             <p id="guess-status" className="text-sm" role="status">
-              {problem ? <span className="font-medium text-red-700">{problem}</span>
+              {timeUp ? <span className="font-medium text-red-700">Time is up for this question.{s.mine ? ` Your saved answer: ${fmtNumber(s.mine.value)}.` : " No answer was saved."} Wait for the host to move on.</span>
+                : problem ? <span className="font-medium text-red-700">{problem}</span>
                 : unsaved ? <span className="font-medium text-amber-700">Not saved yet. Press Save to keep this answer.</span>
                 : s.mine ? <span className="text-emerald-700">{justSaved ? "Saved. " : ""}Saved answer: <strong>{fmtNumber(s.mine.value)}</strong> by {s.mine.savedBy} at {istTime(s.mine.savedAt)}</span>
                 : <span className="text-muted">No answer saved for this question yet.</span>}

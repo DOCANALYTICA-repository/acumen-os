@@ -15,6 +15,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { EV_TEMPLATE } from "../src/lib/sim/model";
 import { initialMarket } from "../src/lib/sim/engine";
+import { GUESSTIMATES } from "./guesstimates";
 
 const db = new PrismaClient();
 const DAY = 86_400_000;
@@ -25,16 +26,6 @@ function rng(seed: number) {
     return seed / 2147483648;
   };
 }
-
-/** Demo guesstimates. The numbers are approximate public figures: check them before using these at the event. */
-const GUESSTIMATES: { text: string; answer: number; note: string }[] = [
-  { text: "How many passenger vehicles were sold in India in FY 2023-24?", answer: 4_220_000, note: "About 4.2 million (SIAM). Demo figure: verify before the event." },
-  { text: "How many UPI transactions were made in India in December 2024?", answer: 16_730_000_000, note: "About 16.7 billion (NPCI). Demo figure: verify before the event." },
-  { text: "How many smartphones were shipped in India in calendar year 2024?", answer: 151_000_000, note: "About 151 million (IDC). Demo figure: verify before the event." },
-  { text: "How many retail petrol pumps are there in India?", answer: 90_000, note: "Roughly 88,000–90,000 in 2024 (PPAC). Demo figure: verify before the event." },
-  { text: "How many passengers does Indian Railways carry on an average day?", answer: 19_000_000, note: "About 6.9 billion passengers a year ÷ 365. Demo figure: verify before the event." },
-  { text: "How long is India's national highway network, in kilometres?", answer: 146_000, note: "About 1.46 lakh km (MoRTH, 2024). Demo figure: verify before the event." },
-];
 
 async function main() {
   // --production (npm run db:setup): first setup of a deployed database. Never wipes; does nothing once rounds exist.
@@ -103,7 +94,7 @@ async function createRounds() {
     },
   });
   for (const [i, q] of GUESSTIMATES.entries())
-    await db.question.create({ data: { roundId: quiz.id, order: i, type: "NUMBER", text: q.text, options: "[]", answer: JSON.stringify(q.answer), marks: 3, explanation: q.note } });
+    await db.question.create({ data: { roundId: quiz.id, order: i, type: "NUMBER", text: q.text, options: "[]", answer: JSON.stringify(q.answer), marks: 3, explanation: q.note, hint: q.hint } });
 
   // Rounds 2, 3 and 5 happen off the platform: teams mark them done, organisers enter marks.
   const manual = [

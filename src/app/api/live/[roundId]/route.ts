@@ -8,7 +8,7 @@ import { recordWarning, runHostCommand, saveGuess, type HostCommand } from "@/li
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const HOST_COMMANDS: HostCommand[] = ["open", "goto", "finish", "reopen", "reset"];
+const HOST_COMMANDS: HostCommand[] = ["open", "goto", "finish", "reopen", "reset", "pause", "resume", "addtime", "settime"];
 
 /** The signed-in participant's team, if it may play this quiz round; otherwise an error response. */
 async function playingTeam(roundId: string) {

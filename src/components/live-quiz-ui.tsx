@@ -1,7 +1,46 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LiveResult } from "@/lib/live-quiz-types";
+import type { LiveResult, QuestionTimer } from "@/lib/live-quiz-types";
+import { playSound } from "@/components/sound";
+
+/**
+ * Seconds left on the question clock, ticking locally between polls. Corrects for the device clock being off by
+ * comparing with the server's time on each poll. Null when there is no timer (or before the first client render).
+ */
+export function useCountdown(timer: QuestionTimer, serverNow: number): { left: number; paused: boolean } | null {
+  const [offset, setOffset] = useState(0);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setOffset(serverNow - Date.now()), [serverNow]);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, []);
+  if (now === null) return null;
+  if (timer.pausedLeftMs !== null) return { left: Math.ceil(timer.pausedLeftMs / 1000), paused: true };
+  if (timer.endsAt === null) return null;
+  return { left: Math.max(0, Math.ceil((timer.endsAt - (now + offset)) / 1000)), paused: false };
+}
+
+/** Beeps at 10 s left and at 5, 4, 3, 2, 1, and a two-note tone at 0. Each second beeps once per question. */
+export function useCountdownBeeps(countdown: { left: number; paused: boolean } | null, questionKey: string | number) {
+  const last = useRef("");
+  const left = countdown && !countdown.paused ? countdown.left : null;
+  useEffect(() => {
+    if (left === null) return;
+    const key = `${questionKey}:${left}`;
+    if (last.current === key) return;
+    last.current = key;
+    if (left === 10 || (left >= 1 && left <= 5)) playSound("tick");
+    else if (left === 0) playSound("timeup");
+  }, [left, questionKey]);
+}
+
+/** "1:05" / "0:09". */
+export function fmtClock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 /**
  * Polls a live-round state endpoint about once a second. Each effect run owns its own loop, so a

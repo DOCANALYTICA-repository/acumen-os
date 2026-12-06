@@ -2,7 +2,11 @@ import "server-only";
 import type { LiveAnswer, LiveQuiz, LiveWarning, Question } from "@prisma/client";
 import { db, parseJson } from "./db";
 import { quizMax } from "./scoring";
-import { variancePct, type HostQuestion, type HostState, type LivePhase, type PlayerState, type ReviewRow, type StandingRow, type WarningKind } from "./live-quiz-types";
+import { quizHintsEnabled } from "./rounds";
+import {
+  DEFAULT_QUESTION_SECONDS, NO_TIMER, TIMER_GRACE_MS, variancePct,
+  type HostQuestion, type HostState, type LivePhase, type PlayerState, type QuestionTimer, type ReviewRow, type StandingRow, type WarningKind,
+} from "./live-quiz-types";
 
 /*
  * Host-led guesstimate round. The host moves a single "current question" pointer (forwards or back);
@@ -14,13 +18,45 @@ export async function loadLive(roundId: string) {
   return db.liveQuiz.findUnique({ where: { roundId } });
 }
 
+/** Seconds per question from round.settings.questionSeconds (default 60; 0 = no timer). */
+export function questionSeconds(settings: string): number {
+  const v = parseJson<{ questionSeconds?: unknown }>(settings, {}).questionSeconds;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : DEFAULT_QUESTION_SECONDS;
+}
+
+export async function roundQuestionSeconds(roundId: string) {
+  const round = await db.round.findUnique({ where: { id: roundId }, select: { settings: true } });
+  return questionSeconds(round?.settings ?? "{}");
+}
+
+/** Deadline for a question shown now, or null when the timer is off. */
+export function deadlineFrom(seconds: number, now = Date.now()) {
+  return seconds > 0 ? new Date(now + seconds * 1000) : null;
+}
+
+/*
+ * Question clock, kept on LiveQuiz: endsAt is the current question's deadline. While the host has paused it,
+ * opensAt holds the moment of pausing, so the time left is endsAt − opensAt.
+ */
+function timerOf(live: LiveQuiz | null): QuestionTimer {
+  if (!live || live.status !== "QUESTION" || !live.endsAt) return NO_TIMER;
+  if (live.opensAt) return { endsAt: null, pausedLeftMs: Math.max(0, live.endsAt.getTime() - live.opensAt.getTime()) };
+  return { endsAt: live.endsAt.getTime(), pausedLeftMs: null };
+}
+
+/** True when the current question's time (plus grace) has run out and it is not paused. */
+export function timeIsUp(live: LiveQuiz, now = Date.now()) {
+  return live.status === "QUESTION" && !!live.endsAt && !live.opensAt && now > live.endsAt.getTime() + TIMER_GRACE_MS;
+}
+
 function numberAnswer(q: Question): number | null {
   const v = parseJson<unknown>(q.answer, null);
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-function hostQuestion(q: Question): HostQuestion {
-  return { id: q.id, text: q.text, answer: numberAnswer(q), note: q.explanation };
+/** The hint text leaves the server only when the round's hints switch is on (and only to the host screen). */
+function hostQuestion(q: Question, hintsOn: boolean): HostQuestion {
+  return { id: q.id, text: q.text, answer: numberAnswer(q), note: q.explanation, hint: hintsOn ? q.hint : "" };
 }
 
 async function joinedTeams(roundId: string) {
@@ -48,11 +84,17 @@ async function orderedQuestions(roundId: string, live: LiveQuiz | null) {
 
 export async function hostState(roundId: string): Promise<HostState> {
   const live = await loadLive(roundId);
-  const [questions, attemptCount] = await Promise.all([orderedQuestions(roundId, live), db.attempt.count({ where: { roundId } })]);
+  const [questions, attemptCount, round] = await Promise.all([
+    orderedQuestions(roundId, live),
+    db.attempt.count({ where: { roundId } }),
+    db.round.findUnique({ where: { id: roundId }, select: { settings: true } }),
+  ]);
+  const settings = round?.settings ?? "{}";
+  const hintsOn = quizHintsEnabled({ settings });
   const base: HostState = {
     phase: "NONE", serverNow: Date.now(), index: -1, total: questions.length, question: null,
-    questions: questions.map(hostQuestion), teams: [], saved: 0, reveal: [], warnings: [], standings: [], maxMarks: quizMax(questions),
-    hasResults: !live && attemptCount > 0,
+    questions: questions.map((q) => hostQuestion(q, hintsOn)), teams: [], saved: 0, reveal: [], warnings: [], standings: [], maxMarks: quizMax(questions),
+    hasResults: !live && attemptCount > 0, timer: timerOf(live), questionSeconds: questionSeconds(settings), hintsEnabled: hintsOn,
   };
   if (!live) return base;
   const [teams, answers, warnings] = await Promise.all([
@@ -84,7 +126,7 @@ export async function hostState(roundId: string): Promise<HostState> {
     ...base,
     phase: live.status as LivePhase,
     index: live.currentIndex,
-    question: q ? hostQuestion(q) : null,
+    question: q ? hostQuestion(q, hintsOn) : null,
     teams,
     saved: q ? answers.filter((a) => a.questionId === q.id).length : 0,
     reveal,
@@ -99,11 +141,12 @@ export async function joinLive(roundId: string, teamId: string) {
 }
 
 export async function playerState(roundId: string, team: { id: string; name: string }): Promise<PlayerState> {
-  const [live, round] = await Promise.all([loadLive(roundId), db.round.findUnique({ where: { id: roundId }, select: { resultsPublished: true } })]);
+  const [live, round] = await Promise.all([loadLive(roundId), db.round.findUnique({ where: { id: roundId }, select: { resultsPublished: true, settings: true } })]);
   const published = !!round?.resultsPublished;
   const base: PlayerState = {
     phase: "NONE", serverNow: Date.now(), index: -1, total: 0, teamName: team.name, teamCount: 0,
     question: null, mine: null, answeredCount: 0, warnings: 0, review: [], resultsPublished: published,
+    timer: timerOf(live), questionSeconds: questionSeconds(round?.settings ?? "{}"),
   };
   if (!live) return base;
   if (live.status !== "FINISHED") await joinLive(roundId, team.id);

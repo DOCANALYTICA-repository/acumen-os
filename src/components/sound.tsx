@@ -32,6 +32,8 @@ function unlock() {
 const TUNES = {
   message: [880, 1318.5], // two quick high notes
   question: [523.25, 659.25, 783.99], // rising three-note chime
+  tick: [1046.5], // countdown beep (10 s, then 5–1 s left)
+  timeup: [783.99, 523.25], // falling two-note: time is up
 } as const;
 
 export type SoundKind = keyof typeof TUNES;

@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { db, audit, parseJson } from "./db";
-import { joinLive, loadLive, writeLiveScores } from "./live-quiz";
+import { deadlineFrom, joinLive, loadLive, roundQuestionSeconds, timeIsUp, writeLiveScores } from "./live-quiz";
 import { guessPoints, parseGuess, type LiveResult, type WarningKind } from "./live-quiz-types";
 import { isRoundOpen, testTeamIds } from "./rounds";
 
@@ -16,7 +16,10 @@ function refresh(roundId: string) {
   revalidatePath("/dashboard");
 }
 
-export type HostCommand = "open" | "goto" | "finish" | "reopen" | "reset";
+/** `index` carries the question for goto, and the seconds for addtime / settime. */
+export type HostCommand = "open" | "goto" | "finish" | "reopen" | "reset" | "pause" | "resume" | "addtime" | "settime";
+
+const MAX_QUESTION_SECONDS = 3600;
 
 export async function runHostCommand(roundId: string, cmd: HostCommand, index: number, adminId: string): Promise<LiveResult> {
   try {
@@ -29,7 +32,45 @@ export async function runHostCommand(roundId: string, cmd: HostCommand, index: n
         if (!live || live.status === "FINISHED") throw new Error("No game is running.");
         const total = parseJson<string[]>(live.questionIds, []).length;
         if (index < 0 || index >= total) throw new Error("No such question.");
-        await db.liveQuiz.update({ where: { id: live.id }, data: { status: "QUESTION", currentIndex: index } });
+        // Showing a question (including going back to one) starts its clock from the full time.
+        const seconds = await roundQuestionSeconds(roundId);
+        await db.liveQuiz.update({ where: { id: live.id }, data: { status: "QUESTION", currentIndex: index, endsAt: deadlineFrom(seconds), opensAt: null } });
+        break;
+      }
+      case "pause": {
+        const live = await loadLive(roundId);
+        if (!live || live.status !== "QUESTION" || !live.endsAt || live.opensAt) throw new Error("No running timer to pause.");
+        if (timeIsUp(live)) throw new Error("Time is already up for this question.");
+        await db.liveQuiz.updateMany({ where: { id: live.id, opensAt: null }, data: { opensAt: new Date() } });
+        break;
+      }
+      case "resume": {
+        const live = await loadLive(roundId);
+        if (!live || live.status !== "QUESTION" || !live.endsAt || !live.opensAt) throw new Error("The timer is not paused.");
+        const left = Math.max(0, live.endsAt.getTime() - live.opensAt.getTime());
+        await db.liveQuiz.updateMany({ where: { id: live.id, opensAt: live.opensAt }, data: { endsAt: new Date(Date.now() + left), opensAt: null } });
+        break;
+      }
+      case "addtime": {
+        // Extra seconds for the question on screen (also restarts a question whose time had run out).
+        const live = await loadLive(roundId);
+        if (!live || live.status !== "QUESTION") throw new Error("No question is showing.");
+        if (index <= 0 || index > MAX_QUESTION_SECONDS) throw new Error("Add between 1 and 3600 seconds.");
+        const now = Date.now();
+        const endsAt = live.opensAt && live.endsAt
+          ? new Date(live.endsAt.getTime() + index * 1000)
+          : new Date(Math.max(now, live.endsAt?.getTime() ?? now) + index * 1000);
+        await db.liveQuiz.update({ where: { id: live.id }, data: { endsAt } });
+        break;
+      }
+      case "settime": {
+        // Seconds per question from the next question shown on (0 = no timer). Saved in the round's settings.
+        if (index < 0 || index > MAX_QUESTION_SECONDS) throw new Error("Seconds per question must be between 0 and 3600.");
+        const round = await db.round.findUniqueOrThrow({ where: { id: roundId } });
+        const settings = parseJson<Record<string, unknown>>(round.settings, {});
+        await db.round.update({ where: { id: roundId }, data: { settings: JSON.stringify({ ...settings, questionSeconds: index }) } });
+        await audit(adminId, "quiz.timer", `${round.name}: ${index ? `${index} s per question` : "no timer"}`);
+        revalidatePath(`/admin/rounds/${roundId}`);
         break;
       }
       case "finish": {
@@ -48,7 +89,8 @@ export async function runHostCommand(roundId: string, cmd: HostCommand, index: n
         const live = await loadLive(roundId);
         if (!live || live.status !== "FINISHED") throw new Error("The round is not ended.");
         await db.$transaction([
-          db.liveQuiz.update({ where: { id: live.id }, data: { status: live.currentIndex >= 0 ? "QUESTION" : "LOBBY" } }),
+          // Reopened question has no timer: the host moves on (or adds time) by hand.
+          db.liveQuiz.update({ where: { id: live.id }, data: { status: live.currentIndex >= 0 ? "QUESTION" : "LOBBY", endsAt: null, opensAt: null } }),
           db.attempt.updateMany({ where: { roundId }, data: { submittedAt: null, autoScore: null } }),
         ]);
         await audit(adminId, "quiz.reopen", roundId);
@@ -111,6 +153,7 @@ export async function saveGuess(roundId: string, index: number, raw: unknown, te
   const live = await loadLive(roundId);
   if (!live || live.status !== "QUESTION") return { ok: false, error: live?.status === "FINISHED" ? "The round has ended; answers are locked." : "No question is open." };
   if (live.currentIndex !== index) return { ok: false, error: "The host has moved to another question. Your answer was not saved." };
+  if (timeIsUp(live)) return { ok: false, error: "Time is up for this question. Your answer was not saved." };
   const value = parseGuess(raw);
   if (value === null) return { ok: false, error: "Enter a single number (digits only, commas allowed)." };
   const ids = parseJson<string[]>(live.questionIds, []);
