@@ -4,198 +4,165 @@
 <meta charset="utf-8">
 <title>Acumen Economy Simulation · Rule Book</title>
 <style>
-  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+  @page { size: A4; margin: 15mm 14mm 16mm 14mm;
     @bottom-center { content: "Acumen Economy Simulation · Rule Book · page " counter(page); font: 8pt "Segoe UI", Arial, sans-serif; color: #64748b; } }
-  @page :first { @bottom-center { content: none; } }
   * { box-sizing: border-box; }
-  body { font: 9.6pt/1.5 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
-  h1 { font-size: 30pt; line-height: 1.1; margin: 0 0 8pt; color: #1e3a8a; letter-spacing: -0.5pt; }
-  h2 { font-size: 16pt; color: #1e3a8a; margin: 0 0 6pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; break-after: avoid; }
-  h3 { font-size: 11.5pt; color: #0f172a; margin: 12pt 0 4pt; break-after: avoid; }
-  p { margin: 0 0 6pt; }
-  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
-  li { margin: 0 0 2pt; }
-  section { break-before: page; }
-  section.cont { break-before: auto; margin-top: 14pt; }
-  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 8.6pt; }
+  body { font: 9.2pt/1.45 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
+  h1 { font-size: 28pt; line-height: 1.1; margin: 0 0 6pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 14pt; color: #1e3a8a; margin: 0 0 5pt; break-after: avoid; }
+  h3 { font-size: 10.5pt; color: #0f172a; margin: 9pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin: 0 0 1.5pt; }
+  hr.sec { border: 0; border-top: 2.5px solid #1e3a8a; margin: 14pt 0 10pt; break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 3pt 0 7pt; font-size: 8.4pt; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
-  th { background: #eff6ff; color: #1e3a8a; text-align: left; font-weight: 600; padding: 4pt 5pt; border-bottom: 1px solid #bfdbfe; }
-  td { padding: 3.5pt 5pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  th { background: #eff6ff; color: #1e3a8a; text-align: left; font-weight: 600; padding: 3pt 4pt; border-bottom: 1px solid #bfdbfe; }
+  td { padding: 2.5pt 4pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
   td.n, th.n { text-align: right; white-space: nowrap; }
-  .box { border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 6pt; padding: 7pt 9pt; margin: 6pt 0 9pt; break-inside: avoid; }
-  .box.tip { border-color: #a7f3d0; background: #f0fdf9; }
-  .box.warn { border-color: #fde68a; background: #fffbeb; }
-  .box .t { font-weight: 700; margin-bottom: 2pt; display: block; }
+  .box { border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 5pt; padding: 5pt 8pt; margin: 4pt 0 7pt; break-inside: avoid; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 1pt; }
   .muted { color: #475569; }
-  .small { font-size: 8.4pt; }
-  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: space-between; }
-  .cover .band { background: linear-gradient(135deg, #1d4ed8, #2563eb 60%, #38bdf8); color: white; border-radius: 10pt; padding: 26pt 24pt; }
-  .cover .band h1 { color: white; font-size: 34pt; }
-  .cover .band p { font-size: 12pt; opacity: 0.95; margin: 0; }
-  .kicker { text-transform: uppercase; letter-spacing: 1.5pt; font-size: 9pt; font-weight: 700; opacity: 0.85; margin-bottom: 10pt; }
-  .toc { columns: 2; column-gap: 18pt; font-size: 10pt; }
-  .toc li { break-inside: avoid; margin-bottom: 3pt; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 14pt; }
-  .profile { border: 1px solid #e2e8f0; border-radius: 6pt; padding: 7pt 9pt 4pt; break-inside: avoid; }
-  .profile h3 { margin-top: 0; }
-  .profile table { font-size: 8.2pt; margin: 2pt 0 5pt; }
-  .profile td { padding: 2pt 4pt; }
-  .formula { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: #f1f5f9; border-radius: 4pt; padding: 4pt 7pt; display: block; margin: 3pt 0 6pt; white-space: pre-wrap; }
+  .small { font-size: 8pt; }
+  .band { background: linear-gradient(135deg, #1d4ed8, #2563eb 60%, #38bdf8); color: white; border-radius: 9pt; padding: 20pt 22pt; margin-bottom: 12pt; }
+  .band p { font-size: 11pt; opacity: 0.95; margin: 0; }
+  .kicker { text-transform: uppercase; letter-spacing: 1.5pt; font-size: 8.5pt; font-weight: 700; opacity: 0.85; margin-bottom: 8pt; }
+  .toc { columns: 2; column-gap: 18pt; font-size: 9.5pt; margin-bottom: 6pt; }
+  .toc li { break-inside: avoid; }
+  .formula { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; background: #f1f5f9; border-radius: 4pt; padding: 3pt 6pt; display: block; margin: 2pt 0 5pt; white-space: pre-wrap; }
 </style>
 </head>
 <body>
 
-<div class="cover">
-  <div class="band">
-    <div class="kicker">Acumen · Round 4</div>
-    <h1>Economy Simulation<br>Rule Book</h1>
-    <p>Electric Mobility: eight companies, one EV economy.<br>Win your identity at auction, run your company for five years, trade with the others, and adapt as the economy moves.</p>
-  </div>
-  <div>
-    <h3>Contents</h3>
-    <ol class="toc">
-      <li>The game at a glance</li>
-      <li>How a game runs: timeline</li>
-      <li>The setup auction</li>
-      <li>Resources (auction perks)</li>
-      <li>The eight companies</li>
-      <li>The supply web and deal partners</li>
-      <li>Your yearly decisions</li>
-      <li>The six spending levers</li>
-      <li>How the market works</li>
-      <li>Your five scores (indices)</li>
-      <li>Costs, cash, debt and tax</li>
-      <li>Deals between companies</li>
-      <li>Market research and messages</li>
-      <li>The economy and events</li>
-      <li>How you are marked, and awards</li>
-      <li>How to make money: strategy guide</li>
-      <li>Quick reference and glossary</li>
-    </ol>
-    <p class="muted small" style="margin-top:14pt">All numbers in this book are the standard settings of the Electric Mobility economy. Organisers can change the length of each decision window and add or move economic events; anything else that changes will be announced. ₹ amounts are shown in year-1 prices unless stated: real prices rise every year with inflation. “L” means lakh (₹1,00,000).</p>
-  </div>
+<div class="band">
+  <div class="kicker">Acumen · Round 4</div>
+  <h1>Economy Simulation<br>Rule Book</h1>
+  <p>Electric Mobility: eight companies, one EV economy. Win your identity at auction, run your company for five years, trade with the others, and adapt as the economy moves.</p>
 </div>
+<h3>Contents</h3>
+<ol class="toc">
+  <li>The game at a glance</li>
+  <li>How a game runs</li>
+  <li>The setup auction</li>
+  <li>Resources (auction perks)</li>
+  <li>The eight companies</li>
+  <li>Supply web, market drivers and deal partners</li>
+  <li>Your yearly decisions</li>
+  <li>The six spending levers</li>
+  <li>How the market works</li>
+  <li>Your scores (indices)</li>
+  <li>Costs, cash, debt and tax</li>
+  <li>Deals between companies</li>
+  <li>Research, messages and company name</li>
+  <li>The economy and events</li>
+  <li>Marking and awards</li>
+  <li>Quick reference and glossary</li>
+</ol>
+<p class="small muted">All numbers are the standard settings of the Electric Mobility economy. Organisers can change the length of each decision window and add or move economic events; any other change will be announced. ₹ amounts are year-1 prices unless stated; prices rise every year with inflation. “L” means lakh (₹1,00,000).</p>
 
-<section>
+<hr class="sec">
 <h2>1. The game at a glance</h2>
-<p>Every team runs one company in a shared electric-mobility economy. There are eight kinds of company (vehicle maker, battery maker, charging network and so on). They depend on each other: a vehicle maker needs batteries, a fleet needs leased vehicles and charging, a delivery company needs fleet capacity and battery swaps. Each company has exactly four partner companies it can sign supply, licence and co-marketing deals with. What one company does changes the market for the others.</p>
-<div class="grid2">
-  <div class="box"><span class="t">1 · Auction</span>Every team starts with a budget of <b>₹12,00,000</b>. In a live auction you bid for one <b>business identity</b> (which of the eight companies you run) and for <b>resources</b> that give lasting advantages. Whatever you don’t spend is your starting cash.</div>
-  <div class="box"><span class="t">2 · Five years</span>The game runs for <b>5 simulated years</b>. In each year’s decision window you set your price, production, investment, borrowing and six spending levers. When the window closes, everyone’s decisions are processed at the same moment.</div>
-  <div class="box"><span class="t">3 · Deals</span>At any time while the game runs you can negotiate <b>deals</b> with other companies: supply contracts, technology licences, loans and co-marketing alliances. Deals are binding once accepted.</div>
-  <div class="box"><span class="t">4 · Results</span>After year 5 every company is marked on <b>return on equity, revenue, market share, satisfaction, brand and contract reliability</b>, and awards are given for the best in eleven categories.</div>
-</div>
-<h3>The core money loop</h3>
-<p>Each year: <b>customers buy from you</b> (how many depends on your price, product quality, brand, marketing and sales effort, compared with your rivals) → you earn <b>revenue</b> from those sales plus anything you sell to other companies under contracts → you pay <b>costs</b> (making each unit, buying inputs, fixed overheads, your spending levers, deals, interest) → what is left is <b>profit before tax</b> → you pay <b>tax</b> → your <b>cash</b> changes by profit, investment, borrowing and loans.</p>
+<p>Every team runs one company in a shared electric-mobility economy of eight company types. The companies depend on each other: a vehicle maker needs batteries, a fleet needs leased vehicles and charging, a delivery company needs fleet capacity and battery swaps. Each company has exactly four partner companies it can sign supply, licence and co-marketing deals with.</p>
+<table><tbody>
+<tr><td style="width:18%"><b>1 · Auction</b></td><td>Every team starts with <b>₹12,00,000</b>. In a live auction teams bid for one <b>business identity</b> (which company they run) and for <b>resources</b> with lasting advantages. Whatever is not spent is starting cash.</td></tr>
+<tr><td><b>2 · Five years</b></td><td>In each year’s decision window a team sets price, production, investment, borrowing and six spending levers. When the window closes, all decisions are processed at the same moment.</td></tr>
+<tr><td><b>3 · Deals</b></td><td>While the game runs, companies can sign <b>supply contracts, technology licences, loans and co-marketing alliances</b>. Deals are binding once accepted.</td></tr>
+<tr><td><b>4 · Results</b></td><td>After year 5 every company is marked on <b>return on equity, revenue, market share, satisfaction, brand and contract reliability</b>; awards are given in eleven categories.</td></tr>
+</tbody></table>
+<h3>The yearly money loop</h3>
+<p>Customers buy from you (depending on your price, product, brand, marketing and sales compared with rivals) → revenue from those sales plus contract sales to other companies → costs (production, inputs, fixed overheads, levers, deals, interest) → profit before tax → tax → cash changes by profit, investment, borrowing and loans.</p>
 <div class="formula">Profit = Revenue + deal income + penalties received − all costs − tax
 Cash at year end = cash at start + profit − new-capacity spending + bank borrowing − bank repayment ± company-loan flows</div>
-<div class="box tip"><span class="t">The three big ideas</span>
-<ol style="margin:0">
-<li><b>Margins at standard settings are thin.</b> A company that just plays “average” makes little profit. The money is in buying inputs cheaply through deals, selling spare capacity to other companies, pricing well, and building scores that pull customers.</li>
-<li><b>Everything compounds.</b> Your scores (technology, brand, satisfaction) move gradually, and the economy’s size and price level grow each year. Decisions in years 1–2 shape years 3–5.</li>
-<li><b>The ecosystem matters.</b> Your demand next year depends partly on how much the companies that “drive” your market produced this year. Helping your partners grow grows your market.</li>
-</ol></div>
-</section>
+<p>Scores (technology, brand, satisfaction) move gradually and the economy grows each year, so earlier years shape later ones. A company’s demand also depends on how much the companies that “drive” its market produced the year before.</p>
 
-<section>
-<h2>2. How a game runs: timeline</h2>
+<hr class="sec">
+<h2>2. How a game runs</h2>
 <table>
-<thead><tr><th style="width:22%">Stage</th><th>What happens</th></tr></thead>
+<thead><tr><th style="width:20%">Stage</th><th>What happens</th></tr></thead>
 <tbody>
-<tr><td><b>Auction</b></td><td>Lots are opened one at a time by the organisers: first the eight business identities, then the eight resources. Each lot is open for 45 seconds; a bid in the last 10 seconds keeps it open for another 10 seconds.</td></tr>
-<tr><td><b>Ready</b></td><td>Every team now has an identity (teams that won none are given a leftover one at the reserve price). Name your company. Your remaining budget becomes your starting cash.</td></tr>
-<tr><td><b>Year 1 · Establishment</b></td><td rowspan="5">Each year has a <b>10-minute decision window</b> (organisers may set a different length). During the window you can:<br>• save your decision (and change it as often as you like until the window closes),<br>• propose, accept, decline or withdraw deals,<br>• buy market research and send messages.<br>When the window closes the year is processed automatically for every company at once.<br><b>Year in review (5 minutes):</b> after years 1–4 are processed, the screen opens on a review of the year just played: revenue, profit, market share, units sold against demand, cash and debt (each compared with the year before), your five scores, where the money went, the economy, that year’s events, and how your rivals in your market priced and sold. You can plan and move the sliders during the review, and deals and messages still work, but decisions can only be <b>saved</b> once the next decision window opens.</td></tr>
-<tr><td><b>Year 2 · Market activity</b></td></tr>
-<tr><td><b>Year 3 · Competition</b></td></tr>
-<tr><td><b>Year 4 · Economic disruption</b></td></tr>
-<tr><td><b>Year 5 · Adaptation &amp; settlement</b></td></tr>
+<tr><td><b>Auction</b></td><td>Organisers open lots one at a time: the eight business identities, then the eight resources. Each lot runs 45 seconds; a bid in the last 10 seconds keeps it open another 10 seconds.</td></tr>
+<tr><td><b>Ready</b></td><td>Every team has an identity (teams that won none get a leftover one at the reserve price) and names its company. The remaining budget becomes starting cash.</td></tr>
+<tr><td><b>Years 1–5</b></td><td>Establishment · Market activity · Competition · Economic disruption · Adaptation &amp; settlement. Each year has a <b>10-minute decision window</b> (organisers may change it). During it a team can save its decision (and change it until the window closes), propose, accept, decline or withdraw deals, buy research and send messages. When the window closes the year is processed for every company at once.</td></tr>
+<tr><td><b>Year in review</b></td><td>For 5 minutes after years 1–4 are processed, the screen shows the year just played: revenue, profit, market share, units sold against demand, cash, debt, scores, where the money went, the economy, events and rivals’ prices and sales. Sliders, deals and messages work, but decisions can only be <b>saved</b> once the next window opens.</td></tr>
 <tr><td><b>Finished</b></td><td>Final standings, marks and awards are published.</td></tr>
 </tbody></table>
-<h3>If you don’t submit a decision</h3>
+<h3>If no decision is saved</h3>
 <ul>
-<li><b>In year 1</b>, a standard plan is used for you: market price, standard production (plus enough to cover any supply contracts you owe), standard spending on every lever, no investment and no borrowing.</li>
-<li><b>In later years</b>, last year’s plan is carried forward. Price and all six levers are raised in line with last year’s inflation, but <b>no new capacity is bought and nothing is borrowed or repaid</b>.</li>
+<li><b>Year 1:</b> a standard plan is used: market price, standard production (plus enough for any supply contracts owed), standard spending on every lever, no investment, no borrowing.</li>
+<li><b>Later years:</b> last year’s plan is carried forward, with price and levers raised by last year’s inflation, but <b>no new capacity and no borrowing or repayment</b>. It does not react to events, deals or rivals.</li>
 </ul>
-<div class="box warn"><span class="t">Submit every year</span>A carried-forward plan does not react to events, deals or what your rivals did. Always review and save a fresh decision, even if you only change the price.</div>
-<h3>Your team on screen</h3>
+<h3>Team roles, announcements and pauses</h3>
 <ul>
-<li><b>Both team members log in</b> with their own email and password.</li>
-<li><b>The captain makes the moves:</b> auction bids, the company name, yearly decisions, deals, research and messages.</li>
-<li><b>The teammate’s screen is view only.</b> It shows everything live, so the teammate can follow the market, read announcements and help plan, but cannot save or send anything.</li>
-<li>Announcements from the organisers and market news (events, economy changes) appear at the top of the <b>Market &amp; economy</b> tab, newest first.</li>
+<li>Both members log in with their own email and password. <b>The captain makes all moves</b> (bids, company name, decisions, deals, research, messages). <b>The teammate’s screen is view only</b> and updates live.</li>
+<li>Organiser announcements and market news appear at the top of the <b>Market &amp; economy</b> tab, newest first.</li>
+<li>While the game is <b>paused</b>, decisions cannot be saved but deals, research and messages work. The clock resumes with the game.</li>
 </ul>
-<h3>Pauses</h3>
-<p>Organisers can pause the game. While paused, decisions cannot be saved, but deals, research and messages still work. The clock resumes when the game resumes.</p>
-</section>
 
-<section>
+<hr class="sec">
 <h2>3. The setup auction</h2>
-<p>The auction decides which company you run and which resources you start with. Bids are paid from your <b>₹12,00,000</b> base budget; whatever you have left is your starting cash for year 1.</p>
-<h3>Rules</h3>
-<table>
-<tbody>
-<tr><td style="width:32%"><b>Lots</b></td><td>One lot is open at a time. Identity lots (one per company type) come first, then resource lots.</td></tr>
-<tr><td><b>Reserve prices</b></td><td>Every identity: <b>₹50,000</b>. Resources: ₹30,000 to ₹45,000 (see next page). The first bid must be at least the reserve.</td></tr>
-<tr><td><b>Minimum raise</b></td><td>Each new bid must beat the current highest bid by at least <b>₹5,000</b>.</td></tr>
-<tr><td><b>Timing</b></td><td>Each lot runs for <b>45 seconds</b>. A bid placed with under 10 seconds left extends the lot to 10 seconds from that bid (“soft close”), so a last-second bid doesn’t end the lot.</td></tr>
-<tr><td><b>Winning</b></td><td>The highest bid when the lot closes wins; on a tie the earlier bid wins. No bids → the lot is unsold (organisers may reopen it).</td></tr>
-<tr><td><b>You can’t outbid yourself</b></td><td>If you already hold the highest bid you cannot bid again on that lot.</td></tr>
-<tr><td><b>One identity per team</b></td><td>Once you own an identity you cannot bid on another.</td></tr>
-<tr><td><b>Keep money for an identity</b></td><td>Until you own an identity, a resource bid can’t leave you with less than ₹50,000, so you can always afford one.</td></tr>
-<tr><td><b>No identity at the end?</b></td><td>You are given a random leftover identity at the ₹50,000 reserve price. If every identity has been sold, you join the company type that has the fewest teams (that market is then shared).</td></tr>
+<p>Bids are paid from the <b>₹12,00,000</b> base budget; what is left is year-1 starting cash.</p>
+<table><tbody>
+<tr><td style="width:28%"><b>Lots</b></td><td>One lot open at a time: identity lots (one per company type) first, then resource lots.</td></tr>
+<tr><td><b>Reserve prices</b></td><td>Every identity <b>₹50,000</b>; resources ₹30,000–₹45,000. The first bid must be at least the reserve.</td></tr>
+<tr><td><b>Minimum raise</b></td><td>Each bid must beat the highest bid by at least <b>₹5,000</b>.</td></tr>
+<tr><td><b>Timing</b></td><td>45 seconds per lot. A bid with under 10 seconds left extends the lot to 10 seconds from that bid.</td></tr>
+<tr><td><b>Winning</b></td><td>Highest bid at close wins; on a tie the earlier bid wins. No bids → unsold (organisers may reopen it).</td></tr>
+<tr><td><b>Own bids</b></td><td>A team holding the highest bid cannot bid again on that lot.</td></tr>
+<tr><td><b>One identity per team</b></td><td>A team that owns an identity cannot bid on another.</td></tr>
+<tr><td><b>Identity money</b></td><td>Until a team owns an identity, a resource bid cannot leave it with less than ₹50,000.</td></tr>
+<tr><td><b>No identity at the end</b></td><td>The team gets a random leftover identity at ₹50,000. If all are sold, it joins the company type with the fewest teams (that market is shared).</td></tr>
 </tbody></table>
-<h3>How auction spending is judged</h3>
-<p>Your final <b>return on equity</b> is measured against what your company would be worth with the <b>full ₹12,00,000</b> budget, not against what you had left after the auction. So every rupee spent at auction is an investment that must be earned back through better results. A resource is worth buying only if its advantage over five years is worth more than its price.</p>
-<div class="box tip"><span class="t">Rough value of a resource</span>A perk that lowers unit costs by 6% saves 6% of your yearly production cost for five years (more as prices inflate). Example: a vehicle maker producing 100 vehicles at about ₹2,000 each spends ₹2,00,000 a year on production, so −6% saves about ₹12,000 a year, ₹60,000+ over the game. Paying ₹40,000 is worth it; paying ₹1,00,000 is not, unless you plan to grow output a lot.</div>
-<h3>Several teams in one company type</h3>
-<p>If two or more teams run the same company type, they share that market. The market grows when more companies serve it, but less than proportionally: with <i>n</i> companies the market is <b>1 + 0.6 × (n − 1)</b> times its single-company size. Two vehicle makers share a market 1.6× the size of one, so each gets about 0.8× of what a lone maker would.</p>
-</section>
+<p><b>Auction spending and marks:</b> final return on equity is measured against the <b>full ₹12,00,000</b> budget, not what was left after the auction, so every rupee spent at auction counts against the result unless its advantage earns it back.</p>
+<p><b>Several teams of one type</b> share that market. With <i>n</i> companies the market is <b>1 + 0.6 × (n − 1)</b> times its single-company size: two vehicle makers share 1.6×, about 0.8× each.</p>
 
-<section>
+<hr class="sec">
 <h2>4. Resources (auction perks)</h2>
-<p>Resources give advantages that last <b>all five years</b>. You can own several; their effects stack (percentage effects multiply, points add up). Points are added to your starting score <i>and</i> to the yearly target that score moves towards (see section 10), so the bonus is permanent, not a one-off.</p>
+<p>Resources last <b>all five years</b> and stack (percentages multiply, points add). Points are added to the starting score <i>and</i> to every year’s target (section 10), so the bonus is permanent.</p>
 <table>
-<thead><tr><th style="width:24%">Resource</th><th class="n">Reserve</th><th style="width:22%">Effect</th><th>What it does for your company</th></tr></thead>
+<thead><tr><th style="width:27%">Resource</th><th class="n">Reserve</th><th>Effect</th></tr></thead>
 <tbody>
-<tr><td><b>Prime city-centre location</b></td><td class="n">₹40,000</td><td>+6% customer pull</td><td>Your attraction to customers is multiplied by 1.06 every year. Because market share responds to attraction more than proportionally, this is roughly +11% customers against rivals on equal footing.</td></tr>
-<tr><td><b>Patent portfolio</b></td><td class="n">₹40,000</td><td>+15 technology</td><td>Starts you at technology 65 instead of 50 and keeps it about 15 points higher. Better technology means a more attractive product, lower unit costs, and helps customer satisfaction and brand.</td></tr>
-<tr><td><b>Long-term power purchase agreement</b></td><td class="n">₹40,000</td><td>−6% unit cost</td><td>Every unit you make costs 6% less, every year.</td></tr>
-<tr><td><b>Skilled workforce pool</b></td><td class="n">₹35,000</td><td>+15 employee satisfaction, −2% unit cost</td><td>Higher morale lowers unit costs further and protects your capacity from staffing shortfalls; the 2% cost cut is on top.</td></tr>
-<tr><td><b>Celebrity brand ambassador</b></td><td class="n">₹35,000</td><td>+15 brand</td><td>Brand directly raises customer pull (brand 65 vs 50 is about +12% attraction).</td></tr>
-<tr><td><b>Industrial land bank</b></td><td class="n">₹45,000</td><td>+15% capacity from year 1</td><td>Your starting capacity is 15% higher (for example 110 → 126 vehicles). Useful if you plan to sell to other companies under contracts as well as to customers. Also adds to company value at the end.</td></tr>
-<tr><td><b>Fast-track government permits</b></td><td class="n">₹40,000</td><td>−10% fixed costs</td><td>Cuts your yearly overheads by 10%. Most valuable to companies with big fixed costs (software ₹1,10,000, vehicle maker ₹90,000, fleet ₹80,000).</td></tr>
-<tr><td><b>Customer data platform</b></td><td class="n">₹30,000</td><td>+12 customer satisfaction</td><td>Higher satisfaction raises customer pull and feeds brand over time.</td></tr>
+<tr><td><b>Prime city-centre location</b></td><td class="n">₹40,000</td><td>Customer pull ×1.06 every year (about +11% customers against equal rivals, because share amplifies pull).</td></tr>
+<tr><td><b>Patent portfolio</b></td><td class="n">₹40,000</td><td>+15 technology: starts at 65 and stays about 15 points higher.</td></tr>
+<tr><td><b>Long-term power purchase agreement</b></td><td class="n">₹40,000</td><td>Unit costs −6% every year.</td></tr>
+<tr><td><b>Skilled workforce pool</b></td><td class="n">₹35,000</td><td>+15 employee satisfaction and unit costs −2%.</td></tr>
+<tr><td><b>Celebrity brand ambassador</b></td><td class="n">₹35,000</td><td>+15 brand (brand 65 vs 50 ≈ +12% customer pull).</td></tr>
+<tr><td><b>Industrial land bank</b></td><td class="n">₹45,000</td><td>+15% capacity from year 1 (e.g. 110 → 126 vehicles); also adds to company value.</td></tr>
+<tr><td><b>Fast-track government permits</b></td><td class="n">₹40,000</td><td>Fixed costs −10% every year.</td></tr>
+<tr><td><b>Customer data platform</b></td><td class="n">₹30,000</td><td>+12 customer satisfaction.</td></tr>
 </tbody></table>
-<div class="box"><span class="t">Which resources suit which companies?</span>
-<ul style="margin:0">
-<li><b>High fixed cost</b> (software, vehicle maker, fleet, delivery): permits.</li>
-<li><b>High unit cost or high volume</b> (vehicle maker, battery maker, fleet): power agreement, workforce pool.</li>
-<li><b>Planning to be a big supplier to others</b> (battery maker, charging, software): land bank (more capacity to sell).</li>
-<li><b>Fighting for customers in a shared market</b>: location, ambassador, data platform, patents.</li>
-</ul></div>
-</section>
 
-<section>
+<hr class="sec">
 <h2>5. The eight companies</h2>
-<p>Every company sells to a <b>consumer market</b> (its “end market”, shared with a simulated incumbent competitor and any other team of the same type). Some companies also <b>sell to other companies</b> as inputs, and most <b>need inputs</b> from other companies to produce.</p>
+<p>Every company sells to its own <b>end market</b> (shared with a simulated incumbent and any other team of the same type). Most also buy inputs from other companies, and some sell to other companies.</p>
 <table>
-<thead><tr><th>Company</th><th>Sells (unit)</th><th class="n">Market price</th><th class="n">Own cost / unit</th><th class="n">Fixed cost / yr</th><th class="n">Start capacity</th><th class="n">New capacity / unit</th><th class="n">Base demand</th><th class="n">Price sensitivity</th></tr></thead>
+<thead><tr><th>Company</th><th>Sells (unit)</th><th class="n">Market price</th><th class="n">Own cost/unit</th><th class="n">Fixed cost/yr</th><th class="n">Start capacity</th><th class="n">New capacity/unit</th><th class="n">Base demand</th><th class="n">Price sens.</th><th class="n">Lever ref.</th></tr></thead>
 <tbody>
-<tr><td><b>EV manufacturing</b></td><td>vehicles</td><td class="n">₹6,000</td><td class="n">₹2,000</td><td class="n">₹90,000</td><td class="n">110</td><td class="n">₹5,000</td><td class="n">100</td><td class="n">2.0</td></tr>
-<tr><td><b>Battery manufacturing</b></td><td>battery packs</td><td class="n">₹2,000</td><td class="n">₹1,175*</td><td class="n">₹45,000</td><td class="n">220</td><td class="n">₹1,500</td><td class="n">80</td><td class="n">1.8</td></tr>
-<tr><td><b>Charging infrastructure</b></td><td>charging blocks (1,000 sessions)</td><td class="n">₹1,500</td><td class="n">₹450</td><td class="n">₹65,000</td><td class="n">140</td><td class="n">₹3,500</td><td class="n">120</td><td class="n">2.0</td></tr>
-<tr><td><b>Battery swapping</b></td><td>swap blocks (100 swaps)</td><td class="n">₹1,250</td><td class="n">₹300</td><td class="n">₹26,000</td><td class="n">160</td><td class="n">₹2,500</td><td class="n">140</td><td class="n">2.0</td></tr>
-<tr><td><b>EV fleet operations</b></td><td>fleet blocks (1,000 km)</td><td class="n">₹2,500</td><td class="n">₹655</td><td class="n">₹80,000</td><td class="n">180</td><td class="n">₹4,000</td><td class="n">160</td><td class="n">2.0</td></tr>
-<tr><td><b>Last-mile delivery</b></td><td>delivery blocks (100 orders)</td><td class="n">₹2,000</td><td class="n">₹300</td><td class="n">₹70,000</td><td class="n">220</td><td class="n">₹3,000</td><td class="n">200</td><td class="n">2.2</td></tr>
-<tr><td><b>Vehicle leasing &amp; financing</b></td><td>lease-years</td><td class="n">₹2,000</td><td class="n">₹30</td><td class="n">₹40,000</td><td class="n">170</td><td class="n">₹2,500</td><td class="n">150</td><td class="n">1.8</td></tr>
-<tr><td><b>Fleet management software</b></td><td>subscriptions</td><td class="n">₹900</td><td class="n">₹80</td><td class="n">₹1,10,000</td><td class="n">400</td><td class="n">₹600</td><td class="n">180</td><td class="n">1.8</td></tr>
+<tr><td><b>EV manufacturing</b></td><td>vehicles</td><td class="n">₹6,000</td><td class="n">₹2,000</td><td class="n">₹90,000</td><td class="n">110</td><td class="n">₹5,000</td><td class="n">100</td><td class="n">2.0</td><td class="n">₹30,000</td></tr>
+<tr><td><b>Battery manufacturing</b></td><td>battery packs</td><td class="n">₹2,000</td><td class="n">₹1,175*</td><td class="n">₹45,000</td><td class="n">220</td><td class="n">₹1,500</td><td class="n">80</td><td class="n">1.8</td><td class="n">₹8,000</td></tr>
+<tr><td><b>Charging infrastructure</b></td><td>charging blocks (1,000 sessions)</td><td class="n">₹1,500</td><td class="n">₹450</td><td class="n">₹65,000</td><td class="n">140</td><td class="n">₹3,500</td><td class="n">120</td><td class="n">2.0</td><td class="n">₹9,000</td></tr>
+<tr><td><b>Battery swapping</b></td><td>swap blocks (100 swaps)</td><td class="n">₹1,250</td><td class="n">₹300</td><td class="n">₹26,000</td><td class="n">160</td><td class="n">₹2,500</td><td class="n">140</td><td class="n">2.0</td><td class="n">₹8,750</td></tr>
+<tr><td><b>EV fleet operations</b></td><td>fleet blocks (1,000 km)</td><td class="n">₹2,500</td><td class="n">₹655</td><td class="n">₹80,000</td><td class="n">180</td><td class="n">₹4,000</td><td class="n">160</td><td class="n">2.0</td><td class="n">₹20,000</td></tr>
+<tr><td><b>Last-mile delivery</b></td><td>delivery blocks (100 orders)</td><td class="n">₹2,000</td><td class="n">₹300</td><td class="n">₹70,000</td><td class="n">220</td><td class="n">₹3,000</td><td class="n">200</td><td class="n">2.2</td><td class="n">₹20,000</td></tr>
+<tr><td><b>Vehicle leasing &amp; financing</b></td><td>lease-years</td><td class="n">₹2,000</td><td class="n">₹30</td><td class="n">₹40,000</td><td class="n">170</td><td class="n">₹2,500</td><td class="n">150</td><td class="n">1.8</td><td class="n">₹15,000</td></tr>
+<tr><td><b>Fleet management software</b></td><td>subscriptions</td><td class="n">₹900</td><td class="n">₹80</td><td class="n">₹1,10,000</td><td class="n">400</td><td class="n">₹600</td><td class="n">180</td><td class="n">1.8</td><td class="n">₹8,100</td></tr>
 </tbody></table>
-<p class="small muted">* The battery maker buys its raw material from outside miners; that ₹575 per pack is included in its own cost. <b>Market price</b>: the going price customers expect in year 1 (rises with inflation). <b>Own cost / unit</b>: your direct cost per unit before inputs, at standard technology and morale. <b>Base demand</b>: units the end market wants from one company at the market price in year 1 under normal conditions. <b>Price sensitivity</b> (elasticity): how sharply customers react to your price; 2.0 means a 1% higher price loses about 2% of customer pull.</p>
-<h3>What a standard year looks like</h3>
-<p>Year 1 for a company that plays everything at standard settings: market price, standard spending, standard production, no resources, no deals, all inputs bought from outside suppliers, one team per company type.</p>
+<p class="small muted">* Includes ₹575 of raw material per pack from outside miners. <b>Market price:</b> the year-1 price customers expect (rises with inflation). <b>Own cost:</b> direct cost per unit before inputs, at standard technology and morale. <b>Base demand:</b> units one company’s end market wants at market price in year 1. <b>Price sensitivity:</b> 2.0 means 1% higher price ≈ 2% less customer pull. <b>Lever reference:</b> section 8.</p>
+<h3>What each company does</h3>
+<table><tbody>
+<tr><td style="width:22%"><b>EV manufacturing</b></td><td>Builds electric cars and swap-ready two-wheelers for retail buyers and leasing companies. Needs one battery pack per vehicle.</td></tr>
+<tr><td><b>Battery manufacturing</b></td><td>Makes battery packs for vehicle makers, swap stations, fleet workshops and battery-subscription leases. Buys raw material from outside miners.</td></tr>
+<tr><td><b>Charging infrastructure</b></td><td>Runs public charging hubs used by fleets and delivery riders.</td></tr>
+<tr><td><b>Battery swapping</b></td><td>Swap stations for delivery two- and three-wheelers. Stocks battery packs and runs on station software.</td></tr>
+<tr><td><b>EV fleet operations</b></td><td>Ride-hailing and logistics fleet. Leases vehicles, charges them, services them in its own workshops and hires them out to delivery firms.</td></tr>
+<tr><td><b>Last-mile delivery</b></td><td>Delivers parcels and food. Hires fleet capacity, uses battery swaps and public chargers, dispatches with routing software. Sells only to its end market.</td></tr>
+<tr><td><b>Vehicle leasing &amp; financing</b></td><td>Buys vehicles and leases them to fleets and households, with telematics and a battery subscription in every lease.</td></tr>
+<tr><td><b>Fleet management software</b></td><td>Routing, telematics and network software for charging hubs, swap stations, delivery firms and leasing companies. Highest fixed cost, tiny unit cost. Needs no inputs.</td></tr>
+</tbody></table>
+<h3>A standard year 1</h3>
+<p>Market price, standard spending and production, no resources, no deals, all inputs from outside suppliers, one team per type:</p>
 <table>
-<thead><tr><th>Company</th><th class="n">Inputs per unit (outside)</th><th class="n">Margin per unit*</th><th class="n">Sales</th><th class="n">Revenue</th><th class="n">Standard spending</th><th class="n">Profit after tax</th></tr></thead>
+<thead><tr><th>Company</th><th class="n">Inputs/unit (outside)</th><th class="n">Margin/unit*</th><th class="n">Sales</th><th class="n">Revenue</th><th class="n">Standard spending</th><th class="n">Profit after tax</th></tr></thead>
 <tbody>
 <tr><td>EV manufacturing</td><td class="n">₹2,300</td><td class="n">₹1,700</td><td class="n">100</td><td class="n">₹6,00,000</td><td class="n">₹66,000</td><td class="n">₹10,500</td></tr>
 <tr><td>Battery manufacturing</td><td class="n">— (in own cost)</td><td class="n">₹825</td><td class="n">80</td><td class="n">₹1,60,000</td><td class="n">₹17,600</td><td class="n">₹2,550</td></tr>
@@ -206,517 +173,262 @@ Cash at year end = cash at start + profit − new-capacity spending + bank borro
 <tr><td>Vehicle leasing</td><td class="n">₹1,501</td><td class="n">₹469</td><td class="n">150</td><td class="n">₹3,00,000</td><td class="n">₹33,000</td><td class="n">−₹2,612</td></tr>
 <tr><td>Fleet software</td><td class="n">—</td><td class="n">₹820</td><td class="n">180</td><td class="n">₹1,62,000</td><td class="n">₹17,820</td><td class="n">₹14,835</td></tr>
 </tbody></table>
-<p class="small muted">* Margin per unit = market price − own cost − inputs at outside prices, before fixed costs and spending. At standard settings customers want about 8% more than standard production, so a little extra production sells. These profits are deliberately thin: section 16 explains where the real money is.</p>
-</section>
+<p class="small muted">* Market price − own cost − inputs at outside prices, before fixed costs and spending. At standard settings customers want about 8% more than standard production.</p>
 
-<section>
-<h2>5. The eight companies (profiles)</h2>
-<div class="grid2">
-<div class="profile"><h3>EV manufacturing</h3>
-<p>Builds electric cars and swap-ready two-wheelers for retail buyers and leasing companies. The biggest revenue in the economy and the biggest input bill.</p>
-<table><tbody>
-<tr><td>Needs</td><td>1 battery pack per vehicle (outside: ₹2,300)</td></tr>
-<tr><td>Sells to companies</td><td>Leasing (0.2 vehicles per lease-year)</td></tr>
-<tr><td>Demand grows with</td><td>Leasing (40%), charging (40%) and swapping (20%) output</td></tr>
-<tr><td>Deal partners</td><td>Battery, leasing, charging, swapping</td></tr>
-<tr><td>Spending reference</td><td>₹30,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> a battery supply deal below ₹2,300 is your single biggest saving. Selling vehicles to the leasing company adds revenue on top of your end market.</p></div>
-
-<div class="profile"><h3>Battery manufacturing</h3>
-<p>Makes battery packs for vehicle makers, swap stations, fleet workshops and battery-subscription leases.</p>
-<table><tbody>
-<tr><td>Needs</td><td>Nothing from other companies (raw material from outside miners is in its ₹1,175 own cost)</td></tr>
-<tr><td>Sells to companies</td><td>EV maker (1 per vehicle), swapping (0.2), fleet (0.03), leasing (0.03)</td></tr>
-<tr><td>Demand grows with</td><td>EV maker output (100%)</td></tr>
-<tr><td>Deal partners</td><td>EV maker, swapping, fleet, leasing</td></tr>
-<tr><td>Spending reference</td><td>₹8,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> your end market is small (80) but your capacity is 220. The spare 140 packs are worth far more sold to the vehicle maker, swap stations, fleet and leasing companies under contracts. You are the hub of the economy.</p></div>
-
-<div class="profile"><h3>Charging infrastructure</h3>
-<p>Runs public charging hubs. Demand grows with the number of EVs and fleets on the road.</p>
-<table><tbody>
-<tr><td>Needs</td><td>0.1 software subscriptions per block (outside: ₹1,035 each)</td></tr>
-<tr><td>Sells to companies</td><td>Fleet (0.25 per fleet block), delivery (0.1 per delivery block)</td></tr>
-<tr><td>Demand grows with</td><td>EV maker (50%) and fleet (50%) output</td></tr>
-<tr><td>Deal partners</td><td>EV maker, fleet, delivery, software</td></tr>
-<tr><td>Spending reference</td><td>₹9,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> healthy margin, small input bill. Spare capacity (140 vs base demand 120) can be sold to the fleet operator and delivery company. Watch for grid events.</p></div>
-
-<div class="profile"><h3>Battery swapping</h3>
-<p>Operates swap stations for delivery two- and three-wheelers. Keeps a stock of battery packs and runs its network on station software. Low fixed cost.</p>
-<table><tbody>
-<tr><td>Needs</td><td>0.2 battery packs and 0.05 software subscriptions per swap block (outside total ₹512)</td></tr>
-<tr><td>Sells to companies</td><td>Delivery (0.2 per delivery block)</td></tr>
-<tr><td>Demand grows with</td><td>Delivery output (100%)</td></tr>
-<tr><td>Deal partners</td><td>Battery, delivery, software, EV maker</td></tr>
-<tr><td>Spending reference</td><td>₹8,750 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> thin unit margin (₹438). Cheaper batteries through a deal matter a lot. Your fortunes are tied to the delivery company.</p></div>
-
-<div class="profile"><h3>EV fleet operations</h3>
-<p>Runs a ride-hailing and logistics fleet. Leases vehicles, charges them, services them in its own workshops with replacement packs, and hires them out to delivery firms.</p>
-<table><tbody>
-<tr><td>Needs</td><td>Leasing 0.2, charging 0.25, battery 0.03 per block (outside total ₹960)</td></tr>
-<tr><td>Sells to companies</td><td>Delivery (0.2 per delivery block)</td></tr>
-<tr><td>Demand grows with</td><td>Charging (60%) and delivery (40%) output</td></tr>
-<tr><td>Deal partners</td><td>Leasing, charging, battery, delivery</td></tr>
-<tr><td>Spending reference</td><td>₹20,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> three suppliers to negotiate with; each deal below the outside price adds margin. Your output also drives demand for charging and leasing.</p></div>
-
-<div class="profile"><h3>Last-mile delivery</h3>
-<p>Delivers parcels and food. Hires fleet capacity, depends on fast battery swaps, tops up at public chargers and dispatches with routing software. The most price-sensitive market (2.2).</p>
-<table><tbody>
-<tr><td>Needs</td><td>Fleet 0.2, swapping 0.2, charging 0.1, software 0.05 per block (outside total ₹1,087)</td></tr>
-<tr><td>Sells to companies</td><td>Nobody (pure end market)</td></tr>
-<tr><td>Demand grows with</td><td>Swapping output (100%)</td></tr>
-<tr><td>Deal partners</td><td>Fleet, swapping, charging, software</td></tr>
-<tr><td>Spending reference</td><td>₹20,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> customers react strongly to price, so small price cuts win a lot of share, and small rises lose it. High fixed cost: volume matters.</p></div>
-
-<div class="profile"><h3>Vehicle leasing &amp; financing</h3>
-<p>Buys vehicles and leases them to fleets and households, with telematics and a battery-subscription plan bundled into every lease. Lives on spreads and utilisation.</p>
-<table><tbody>
-<tr><td>Needs</td><td>0.2 vehicles, 0.03 battery packs and 0.05 software subscriptions per lease-year (outside total ₹1,501)</td></tr>
-<tr><td>Sells to companies</td><td>Fleet (0.2 per fleet block)</td></tr>
-<tr><td>Demand grows with</td><td>EV maker (60%) and fleet (40%) output</td></tr>
-<tr><td>Deal partners</td><td>EV maker, fleet, battery, software</td></tr>
-<tr><td>Spending reference</td><td>₹15,000 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> loses money at standard settings because outside vehicles are expensive. A vehicle supply deal with the EV maker is essential. Interest-rate events hit your demand.</p></div>
-
-<div class="profile"><h3>Fleet management software</h3>
-<p>Routing, telematics and network software for charging hubs, swap stations, delivery firms and leasing companies. Highest fixed cost, tiny unit cost.</p>
-<table><tbody>
-<tr><td>Needs</td><td>Nothing</td></tr>
-<tr><td>Sells to companies</td><td>Charging (0.1), swapping (0.05), delivery (0.05), leasing (0.05)</td></tr>
-<tr><td>Demand grows with</td><td>Delivery (40%), charging (30%) and swapping (30%) output</td></tr>
-<tr><td>Deal partners</td><td>Charging, swapping, delivery, leasing</td></tr>
-<tr><td>Spending reference</td><td>₹8,100 per lever</td></tr></tbody></table>
-<p class="small"><b>Key:</b> every extra subscription is almost pure profit (₹820 margin) once fixed costs are covered. Capacity 400 vs demand 180: sell to four company customers. Licensing your technology is natural for you.</p></div>
-
-</div>
-</section>
-
-<section>
-<h2>6. The supply web and deal partners</h2>
-<p>A company can only supply another company with something that company actually uses. The table shows every input relationship: how many units of the seller’s product the buyer needs <b>for each unit it produces</b>.</p>
+<hr class="sec">
+<h2>6. Supply web, market drivers and deal partners</h2>
+<p>A company can only supply another company with something that company uses. Units needed are <b>per unit the buyer produces</b>. Inputs not covered by a contract are <b>bought automatically from outside suppliers</b> at <b>market price × 1.15</b>, adjusted for inflation and that year’s events. Inputs never run short; the outside price is the alternative to a deal.</p>
 <table>
-<thead><tr><th>Seller → Buyer</th><th class="n">Units needed per buyer unit</th><th class="n">Outside price per unit (yr 1)</th><th>What it means</th></tr></thead>
+<thead><tr><th>Seller → Buyer</th><th class="n">Per buyer unit</th><th class="n">Outside price (yr 1)</th><th>At base demand</th></tr></thead>
 <tbody>
-<tr><td>Battery → <b>EV maker</b></td><td class="n">1</td><td class="n">₹2,300</td><td>Every vehicle needs one pack. 100 vehicles = 100 packs.</td></tr>
-<tr><td>Software → <b>Charging</b></td><td class="n">0.1</td><td class="n">₹1,035</td><td>120 charging blocks need 12 subscriptions.</td></tr>
-<tr><td>Battery → <b>Swapping</b></td><td class="n">0.2</td><td class="n">₹2,300</td><td>140 swap blocks need 28 packs.</td></tr>
-<tr><td>Software → <b>Swapping</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>140 swap blocks need 7 subscriptions.</td></tr>
-<tr><td>Leasing → <b>Fleet</b></td><td class="n">0.2</td><td class="n">₹2,300</td><td>160 fleet blocks need 32 lease-years.</td></tr>
-<tr><td>Charging → <b>Fleet</b></td><td class="n">0.25</td><td class="n">₹1,725</td><td>160 fleet blocks need 40 charging blocks.</td></tr>
-<tr><td>Battery → <b>Fleet</b></td><td class="n">0.03</td><td class="n">₹2,300</td><td>160 fleet blocks need about 5 replacement packs.</td></tr>
-<tr><td>Fleet → <b>Delivery</b></td><td class="n">0.2</td><td class="n">₹2,875</td><td>200 delivery blocks need 40 fleet blocks.</td></tr>
-<tr><td>Swapping → <b>Delivery</b></td><td class="n">0.2</td><td class="n">₹1,437.50</td><td>200 delivery blocks need 40 swap blocks.</td></tr>
-<tr><td>Charging → <b>Delivery</b></td><td class="n">0.1</td><td class="n">₹1,725</td><td>200 delivery blocks need 20 charging blocks.</td></tr>
-<tr><td>Software → <b>Delivery</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>200 delivery blocks need 10 subscriptions.</td></tr>
-<tr><td>EV maker → <b>Leasing</b></td><td class="n">0.2</td><td class="n">₹6,900</td><td>150 lease-years need 30 vehicles.</td></tr>
-<tr><td>Battery → <b>Leasing</b></td><td class="n">0.03</td><td class="n">₹2,300</td><td>150 lease-years need about 5 packs for battery subscriptions.</td></tr>
-<tr><td>Software → <b>Leasing</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>150 lease-years need about 8 subscriptions.</td></tr>
+<tr><td>Battery → <b>EV maker</b></td><td class="n">1</td><td class="n">₹2,300</td><td>100 vehicles need 100 packs</td></tr>
+<tr><td>Software → <b>Charging</b></td><td class="n">0.1</td><td class="n">₹1,035</td><td>120 blocks need 12 subscriptions</td></tr>
+<tr><td>Battery → <b>Swapping</b></td><td class="n">0.2</td><td class="n">₹2,300</td><td>140 blocks need 28 packs</td></tr>
+<tr><td>Software → <b>Swapping</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>140 blocks need 7 subscriptions</td></tr>
+<tr><td>Leasing → <b>Fleet</b></td><td class="n">0.2</td><td class="n">₹2,300</td><td>160 blocks need 32 lease-years</td></tr>
+<tr><td>Charging → <b>Fleet</b></td><td class="n">0.25</td><td class="n">₹1,725</td><td>160 blocks need 40 charging blocks</td></tr>
+<tr><td>Battery → <b>Fleet</b></td><td class="n">0.03</td><td class="n">₹2,300</td><td>160 blocks need about 5 replacement packs</td></tr>
+<tr><td>Fleet → <b>Delivery</b></td><td class="n">0.2</td><td class="n">₹2,875</td><td>200 blocks need 40 fleet blocks</td></tr>
+<tr><td>Swapping → <b>Delivery</b></td><td class="n">0.2</td><td class="n">₹1,437.50</td><td>200 blocks need 40 swap blocks</td></tr>
+<tr><td>Charging → <b>Delivery</b></td><td class="n">0.1</td><td class="n">₹1,725</td><td>200 blocks need 20 charging blocks</td></tr>
+<tr><td>Software → <b>Delivery</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>200 blocks need 10 subscriptions</td></tr>
+<tr><td>EV maker → <b>Leasing</b></td><td class="n">0.2</td><td class="n">₹6,900</td><td>150 lease-years need 30 vehicles</td></tr>
+<tr><td>Battery → <b>Leasing</b></td><td class="n">0.03</td><td class="n">₹2,300</td><td>150 lease-years need about 5 packs</td></tr>
+<tr><td>Software → <b>Leasing</b></td><td class="n">0.05</td><td class="n">₹1,035</td><td>150 lease-years need about 8 subscriptions</td></tr>
 </tbody></table>
-<h3>Your four deal partners</h3>
-<p>Every company has exactly <b>four partners</b>: companies it supplies, buys from, or whose output grows its market. Supply contracts, technology licences and co-marketing alliances can only be signed between partners (and supply only in the direction shown above). <b>Loans work between any two companies.</b> The deal screen only offers the deal types that fit the company you pick.</p>
+<h3>Market drivers and deal partners</h3>
+<p>Each company’s end market grows or shrinks with how much its <b>driver</b> companies produced the year before (end-market sales plus contract deliveries) compared with a normal level, by up to ±20%. Every company has exactly <b>four deal partners</b>: companies it supplies, buys from, or whose output drives its market.</p>
 <table>
-<thead><tr><th>Company</th><th>Partners</th></tr></thead>
+<thead><tr><th style="width:16%">Company</th><th style="width:38%">Market grows with output of</th><th>Deal partners</th></tr></thead>
 <tbody>
-<tr><td>EV maker</td><td>Battery · Leasing · Charging · Swapping</td></tr>
-<tr><td>Battery</td><td>EV maker · Swapping · Fleet · Leasing</td></tr>
-<tr><td>Charging</td><td>EV maker · Fleet · Delivery · Software</td></tr>
-<tr><td>Swapping</td><td>EV maker · Battery · Delivery · Software</td></tr>
-<tr><td>Fleet</td><td>Battery · Charging · Delivery · Leasing</td></tr>
-<tr><td>Delivery</td><td>Charging · Swapping · Fleet · Software</td></tr>
-<tr><td>Leasing</td><td>EV maker · Battery · Fleet · Software</td></tr>
-<tr><td>Software</td><td>Charging · Swapping · Delivery · Leasing</td></tr>
+<tr><td>EV maker</td><td>Leasing 40% · Charging 40% · Swapping 20%</td><td>Battery · Leasing · Charging · Swapping</td></tr>
+<tr><td>Battery</td><td>EV maker 100%</td><td>EV maker · Swapping · Fleet · Leasing</td></tr>
+<tr><td>Charging</td><td>EV maker 50% · Fleet 50%</td><td>EV maker · Fleet · Delivery · Software</td></tr>
+<tr><td>Swapping</td><td>Delivery 100%</td><td>EV maker · Battery · Delivery · Software</td></tr>
+<tr><td>Fleet</td><td>Charging 60% · Delivery 40%</td><td>Battery · Charging · Delivery · Leasing</td></tr>
+<tr><td>Delivery</td><td>Swapping 100%</td><td>Charging · Swapping · Fleet · Software</td></tr>
+<tr><td>Leasing</td><td>EV maker 60% · Fleet 40%</td><td>EV maker · Battery · Fleet · Software</td></tr>
+<tr><td>Software</td><td>Delivery 40% · Charging 30% · Swapping 30%</td><td>Charging · Swapping · Delivery · Leasing</td></tr>
 </tbody></table>
-<p class="small muted">If two teams run the same kind of company, they can also license technology to each other, but a co-marketing alliance between rivals is not allowed.</p>
-<h3>Outside suppliers</h3>
-<p>Any input you need that is not covered by a contract is <b>bought automatically from outside suppliers</b> at the <b>outside price = market price of that product × 1.15</b> (a 15% markup), adjusted for inflation and for events that year (for example, a lithium shock makes outside batteries 40% dearer). You never run short of inputs, but outside supply is the expensive option. That 15% gap is the room both sides share when they make a deal.</p>
-<h3>What drives whose demand</h3>
-<p>Each company’s end-market size depends partly on how much its “driver” companies produced the year before (end-market sales plus contract deliveries), compared with a normal level. A driver running at 150% of normal lifts your market; one at 50% shrinks it. This effect can move your market size by up to ±20%.</p>
-<table>
-<thead><tr><th>Your company</th><th>Your market grows when these companies produce more</th></tr></thead>
-<tbody>
-<tr><td>EV maker</td><td>Leasing 40% · Charging 40% · Swapping 20%</td></tr>
-<tr><td>Battery</td><td>EV maker 100%</td></tr>
-<tr><td>Charging</td><td>EV maker 50% · Fleet 50%</td></tr>
-<tr><td>Swapping</td><td>Delivery 100%</td></tr>
-<tr><td>Fleet</td><td>Charging 60% · Delivery 40%</td></tr>
-<tr><td>Delivery</td><td>Swapping 100%</td></tr>
-<tr><td>Leasing</td><td>EV maker 60% · Fleet 40%</td></tr>
-<tr><td>Software</td><td>Delivery 40% · Charging 30% · Swapping 30%</td></tr>
-</tbody></table>
-</section>
+<p class="small muted">Supply, licence and co-marketing deals are only possible between partners (supply only in the direction of the table above). Loans work between any two companies. Two teams of the same type can also sign a licence, but not a co-marketing alliance.</p>
 
-<section>
+<hr class="sec">
 <h2>7. Your yearly decisions</h2>
-<p>Each year you submit one decision. You can save it as often as you like until the window closes; the last saved version counts.</p>
+<p>One decision per year; it can be saved as often as needed until the window closes, and the last saved version counts.</p>
 <table>
-<thead><tr><th style="width:18%">Decision</th><th>What it means</th><th style="width:30%">Limits</th></tr></thead>
+<thead><tr><th style="width:15%">Decision</th><th>What it means</th><th style="width:30%">Limits</th></tr></thead>
 <tbody>
-<tr><td><b>Price per unit</b></td><td>The price you charge <b>end-market customers</b> this year. The screen shows the current market price (the year-1 price grown by inflation). Contract sales to other companies use the contract price, not this one.</td><td>Between 0.3× and 3× the current market price.</td></tr>
-<tr><td><b>Production</b></td><td>How many units you make this year. Made units first fill your supply contracts, then go to customers. Unsold units are kept as stock (inventory) for next year.</td><td>0 up to your capacity. If staff morale is low, actual output may be capped lower (section 10).</td></tr>
-<tr><td><b>New capacity</b></td><td>Units of extra yearly capacity to build. You pay now; it <b>starts working next year</b>.</td><td>Up to your starting capacity per year. Cost: “new capacity per unit” × current price level.</td></tr>
-<tr><td><b>Borrow</b></td><td>Cash taken from the bank this year.</td><td>Total bank debt can’t exceed ₹15,00,000.</td></tr>
-<tr><td><b>Repay</b></td><td>Bank debt paid back this year.</td><td>Up to your debt, and only from cash you actually have.</td></tr>
-<tr><td><b>Six spending levers</b></td><td>Marketing, sales force, customer service, employee welfare, technology &amp; R&amp;D, sustainability &amp; CSR. Each is a yearly ₹ amount (section 8).</td><td>0 up to 10× the lever reference for your company.</td></tr>
+<tr><td><b>Price</b></td><td>Price charged to end-market customers this year. Contract sales use the contract price.</td><td>0.3× to 3× the current market price.</td></tr>
+<tr><td><b>Production</b></td><td>Units made this year. Made units fill supply contracts first, then go to customers; unsold units become inventory.</td><td>0 to capacity (lower if morale caps output, section 10).</td></tr>
+<tr><td><b>New capacity</b></td><td>Extra yearly capacity, paid now, <b>working from next year</b>.</td><td>Up to starting capacity per year; cost = new capacity per unit × price level.</td></tr>
+<tr><td><b>Borrow / Repay</b></td><td>Cash taken from or repaid to the bank this year.</td><td>Total debt ≤ ₹15,00,000; repay only from cash held.</td></tr>
+<tr><td><b>Six levers</b></td><td>Yearly ₹ spending on marketing, sales force, customer service, employee welfare, technology &amp; R&amp;D, sustainability &amp; CSR (section 8).</td><td>0 to 10× the lever reference.</td></tr>
 </tbody></table>
-<h3>Price: what it does</h3>
+<h3>What happens with price</h3>
 <ul>
-<li><b>Customer pull:</b> customers compare your price with the market price. With price sensitivity 2.0, pricing 10% below market makes you about 23% more attractive; 10% above makes you about 17% less attractive. Market share responds even more strongly (section 9).</li>
-<li><b>Customer satisfaction:</b> pricing above market lowers the satisfaction target (−4 points for every 10% above, up to −20); pricing below raises it (+4 per 10% below, up to +10).</li>
-<li><b>Revenue per unit:</b> a higher price earns more per unit sold. The best price balances margin and volume.</li>
+<li><b>Customer pull:</b> at sensitivity 2.0, 10% below market ≈ 23% more attractive; 10% above ≈ 17% less. Market share reacts even more (section 9).</li>
+<li><b>Customer satisfaction target:</b> −4 points per 10% above market (to −20); +4 per 10% below (to +10).</li>
 </ul>
-<h3>Production: what it does</h3>
+<h3>What happens with production</h3>
 <ul>
-<li>You can only sell what you have: <b>stock available = last year’s inventory + this year’s production − units delivered on contracts</b>. If customers want more than you have, those sales are lost and your customer satisfaction suffers.</li>
-<li>Every unit produced costs its unit cost <b>plus its inputs</b>, whether or not it sells.</li>
-<li>Unsold units cost <b>5% of their unit cost per year</b> to hold.</li>
-<li>Running at over 97% of your effective capacity overworks staff (−3 to the employee-satisfaction target).</li>
+<li><b>Stock available = last year’s inventory + this year’s production − contract deliveries.</b> Demand above available stock is lost and lowers customer satisfaction.</li>
+<li>Every unit produced costs its unit cost plus inputs, whether or not it sells. Unsold units cost <b>5% of unit cost per year</b> to hold.</li>
+<li>Running above 97% of effective capacity lowers the employee-satisfaction target by 3.</li>
 </ul>
-<h3>New capacity: what it does</h3>
-<p>New capacity lets you produce more from next year. It is paid in cash this year but is <b>not counted as a cost in profit</b>; instead it becomes part of your company’s value. At the end, capacity is valued at <b>half</b> of its build cost (at final prices), so building capacity you never use lowers your return on equity. Build only when you expect the extra units to sell, to customers or to other companies under contracts.</p>
-<div class="box"><span class="t">Example</span>A vehicle maker at capacity 210 producing 100 vehicles who adds 100 more capacity spends about ₹5.5 lakh (year-3 prices) on space that sits idle unless demand doubles.</div>
-<h3>Bank borrowing</h3>
-<p>Interest is <b>9% a year</b> (events can change it), charged on the debt you hold at the start of each year, so money borrowed this year costs interest from next year. Borrow to fund capacity that will pay back, or to avoid running out of cash. If cash would go negative, the bank automatically lends you the shortfall as an <b>emergency loan with a 5% fee</b> added to your debt; this is expensive and is recorded as a year of financial distress.</p>
-</section>
+<h3>What happens with capacity and borrowing</h3>
+<ul>
+<li>New capacity is paid in cash but is <b>not a cost in profit</b>; it adds to company value at <b>half</b> its build cost (at final prices). Example: a vehicle maker at capacity 210 producing 100 that adds 100 more spends about ₹5.5 lakh (year-3 prices) on capacity that stays idle unless demand doubles.</li>
+<li>Bank interest is <b>9% a year</b> on debt held at the start of each year (borrowing this year costs interest from next year). If cash would go negative, the bank lends the shortfall as an <b>emergency loan with a 5% fee</b>, recorded as a year of financial distress.</li>
+</ul>
 
-<section>
+<hr class="sec">
 <h2>8. The six spending levers</h2>
-<div class="box"><span class="t">On screen</span>Each lever is a slider with a marker at the industry-standard spend, quick buttons (None, Lean 0.5×, Standard 1×, Push 1.5×, All in 2.5×), − / + steps, and a box for an exact amount. The colour tells you where you are: below standard, standard, above standard, or heavy (where returns flatten). “Set all levers” applies Lean, Standard or Push to all six at once. Price, production, new capacity, borrowing and repayment are sliders too.</div>
-<p>Spending levers are yearly costs that build your scores (section 10) and your customer pull. Each company has a <b>lever reference</b>: 5% of its reference revenue (market price × base demand). Spending is measured as a multiple of that reference.</p>
-<table>
-<thead><tr><th>Company</th><th class="n">Lever reference (yr 1)</th><th class="n">Standard spend per lever (40%)</th><th class="n">Maximum per lever (10×)</th></tr></thead>
-<tbody>
-<tr><td>EV manufacturing</td><td class="n">₹30,000</td><td class="n">₹12,000</td><td class="n">₹3,00,000</td></tr>
-<tr><td>Battery manufacturing</td><td class="n">₹8,000</td><td class="n">₹3,200</td><td class="n">₹80,000</td></tr>
-<tr><td>Charging infrastructure</td><td class="n">₹9,000</td><td class="n">₹3,600</td><td class="n">₹90,000</td></tr>
-<tr><td>Battery swapping</td><td class="n">₹8,750</td><td class="n">₹3,500</td><td class="n">₹87,500</td></tr>
-<tr><td>EV fleet operations</td><td class="n">₹20,000</td><td class="n">₹8,000</td><td class="n">₹2,00,000</td></tr>
-<tr><td>Last-mile delivery</td><td class="n">₹20,000</td><td class="n">₹8,000</td><td class="n">₹2,00,000</td></tr>
-<tr><td>Vehicle leasing</td><td class="n">₹15,000</td><td class="n">₹6,000</td><td class="n">₹1,50,000</td></tr>
-<tr><td>Fleet software</td><td class="n">₹8,100</td><td class="n">₹3,240</td><td class="n">₹81,000</td></tr></tbody></table>
-<p class="small muted">The reference rises with inflation each year. The standard plan spends 40% of the reference on each lever (sustainability: 20%).</p>
+<p>Each lever is a yearly cost that builds scores (section 10) and customer pull. Each company’s <b>lever reference</b> is 5% of market price × base demand (table in section 5) and rises with inflation. The <b>standard plan</b> spends 40% of the reference on each lever (sustainability 20%); the maximum is 10×. On screen each lever is a slider with quick buttons (None, Lean 0.5×, Standard 1×, Push 1.5×, All in 2.5×) and an exact-amount box.</p>
 <h3>Diminishing returns</h3>
-<p>Each lever’s effect saturates. Spending converts to a 0–100 “level” like this:</p>
 <table>
 <thead><tr><th>Spend as share of reference</th><th class="n">0</th><th class="n">20%</th><th class="n">40% (standard)</th><th class="n">60%</th><th class="n">100%</th><th class="n">150%</th><th class="n">200%</th></tr></thead>
-<tbody><tr><td>Level reached</td><td class="n">0</td><td class="n">29</td><td class="n">49</td><td class="n">64</td><td class="n">82</td><td class="n">92</td><td class="n">97</td></tr></tbody></table>
-<p>So doubling from standard (40% → 80%) moves the level from 49 to about 74, but going from 100% to 200% only adds 15. Beyond about 1.5× the reference, extra spending is mostly wasted.</p>
-<h3>What each lever does</h3>
+<tbody><tr><td>Level reached (0–100)</td><td class="n">0</td><td class="n">29</td><td class="n">49</td><td class="n">64</td><td class="n">82</td><td class="n">92</td><td class="n">97</td></tr></tbody></table>
+<p>Doubling from standard (40% → 80%) moves the level from 49 to about 74; going from 100% to 200% adds only 15.</p>
 <table>
 <thead><tr><th style="width:18%">Lever</th><th>Effect</th></tr></thead>
 <tbody>
-<tr><td><b>Marketing</b></td><td>(1) <b>This year’s customer pull:</b> a direct boost that grows with spending (standard ≈ +9%, the full reference ≈ +19%, 3× the reference ≈ +37% at normal confidence), scaled by consumer confidence. (2) <b>Brand:</b> 45% of your brand target comes from marketing level (also scaled by confidence). Co-marketing alliance spending counts here too.</td></tr>
-<tr><td><b>Sales force</b></td><td><b>This year’s customer pull:</b> converts more of the market. Standard ≈ +13%, the full reference ≈ +23%, and it caps at +30%. No lasting effect.</td></tr>
-<tr><td><b>Customer service</b></td><td><b>Customer satisfaction:</b> half of the satisfaction target comes from this lever’s level. Satisfaction raises customer pull and feeds brand.</td></tr>
-<tr><td><b>Employee welfare</b></td><td><b>Employee satisfaction:</b> the target is this lever’s level plus small boosts. Morale lowers unit costs and protects your capacity. Inflation above normal erodes it, so spending must keep up.</td></tr>
-<tr><td><b>Technology &amp; R&amp;D</b></td><td><b>Technology index:</b> the target is this lever’s level (plus resource and licence boosts). Technology improves the product (customer pull), lowers unit costs, and adds to customer satisfaction and brand. With no spending it decays towards zero.</td></tr>
-<tr><td><b>Sustainability &amp; CSR</b></td><td>Small boosts to <b>brand</b> (15% of the brand target, and it saturates twice as fast) and <b>employee morale</b> (up to +4). The standard plan spends half as much here as on other levers.</td></tr>
+<tr><td><b>Marketing</b></td><td><b>This year’s customer pull</b> (standard ≈ +9%, 1× reference ≈ +19%, 3× ≈ +37%, scaled by consumer confidence) and <b>brand</b> (45% of the brand target). Co-marketing alliance spending counts here too.</td></tr>
+<tr><td><b>Sales force</b></td><td><b>This year’s customer pull</b> only: standard ≈ +13%, 1× reference ≈ +23%, capped at +30%. No lasting effect.</td></tr>
+<tr><td><b>Customer service</b></td><td><b>Customer satisfaction:</b> half of its target comes from this lever.</td></tr>
+<tr><td><b>Employee welfare</b></td><td><b>Employee satisfaction:</b> its target is this lever’s level plus small boosts. Inflation above normal erodes it.</td></tr>
+<tr><td><b>Technology &amp; R&amp;D</b></td><td><b>Technology index:</b> target is this lever’s level plus resource and licence boosts. With no spending it decays towards zero.</td></tr>
+<tr><td><b>Sustainability &amp; CSR</b></td><td>15% of the brand target (saturates twice as fast) and up to +4 employee morale.</td></tr>
 </tbody></table>
-<div class="box tip"><span class="t">Lever priorities</span>Marketing and sales lift this year’s sales; customer service, employees and technology build scores that pay off over several years. Cutting a long-term lever saves cash now, but your score drifts 40% of the way towards the lower target each year, and rebuilding takes years.</div>
-</section>
+<p>A cut lever lowers that year’s target; the score then drifts 40% of the way towards it each year (section 10).</p>
 
-<section>
+<hr class="sec">
 <h2>9. How the market works</h2>
-<h3>Step 1 · How big is your market this year?</h3>
+<h3>Step 1 · Market size this year</h3>
 <div class="formula">Market size = base demand × company-count factor × economy size × EV adoption
               × consumer confidence × event effects × ecosystem factor ÷ (1 − incumbent share)</div>
 <ul>
-<li><b>Company-count factor:</b> 1 for one team; 1 + 0.6 × (n − 1) for n teams of the same type.</li>
-<li><b>Economy size:</b> starts at 1 and grows each year by GDP growth (standard 6%).</li>
-<li><b>EV adoption:</b> starts at 1. Moves each year towards how well the whole ecosystem served its customers (section 14). Events can shift it.</li>
-<li><b>Consumer confidence:</b> about 1.08 at 6% GDP growth; falls in recessions, rises in booms (range 0.6–1.4).</li>
+<li><b>Company-count factor:</b> 1 for one team; 1 + 0.6 × (n − 1) for n teams of one type.</li>
+<li><b>Economy size:</b> starts at 1, grows each year by GDP growth (6%).</li>
+<li><b>EV adoption</b> and <b>consumer confidence:</b> section 14. Confidence ≈ 1.08 at 6% GDP growth (range 0.6–1.4).</li>
 <li><b>Event effects:</b> e.g. an EV subsidy adds 15% to EV demand that year.</li>
-<li><b>Ecosystem factor:</b> 0.6 + 0.4 × how much your driver companies produced last year relative to normal (from 0.8 to 1.2). Year 1 uses 1.</li>
-<li><b>Incumbent:</b> every market includes a simulated established competitor (standard: 35% of the market when teams play at standard).</li>
+<li><b>Ecosystem factor:</b> 0.6 + 0.4 × driver companies’ output last year relative to normal (0.8 to 1.2). Year 1 uses 1.</li>
+<li><b>Incumbent:</b> a simulated competitor in every market holding 35% when teams play at standard; it always plays standard.</li>
 </ul>
-<h3>Step 2 · Who gets the customers? (customer pull)</h3>
-<p>Your <b>customer pull</b> (attraction) combines six things, multiplied together:</p>
+<h3>Step 2 · Customer pull</h3>
 <table>
-<thead><tr><th style="width:20%">Factor</th><th>How it works</th><th style="width:34%">Examples</th></tr></thead>
+<thead><tr><th style="width:15%">Factor</th><th>How it works</th><th style="width:36%">Examples</th></tr></thead>
 <tbody>
-<tr><td><b>Price</b></td><td>(your price ÷ market price) to the power of −price sensitivity.</td><td>10% below: ×1.23 · 10% above: ×0.83 (sensitivity 2.0)</td></tr>
-<tr><td><b>Product</b></td><td>Technology and customer satisfaction. Both at 50 → ×1.0.</td><td>Tech 80: ×1.16 · Cust. sat 80: ×1.18</td></tr>
-<tr><td><b>Brand</b></td><td>0.6 + 0.8 × brand ÷ 100.</td><td>Brand 50: ×1.0 · 80: ×1.24 · 30: ×0.84</td></tr>
-<tr><td><b>Marketing</b></td><td>Diminishing boost from this year’s marketing (plus alliance spend), × confidence.</td><td>Standard: ×1.09 · 1× ref: ×1.19 · 3× ref: ×1.37</td></tr>
-<tr><td><b>Sales force</b></td><td>Diminishing boost, caps at ×1.30.</td><td>Standard: ×1.13 · 1× ref: ×1.23</td></tr>
-<tr><td><b>Perks</b></td><td>City-centre location ×1.06; each co-marketing alliance ×1.03.</td><td>—</td></tr>
+<tr><td><b>Price</b></td><td>(your price ÷ market price) ^ −price sensitivity.</td><td>10% below ×1.23 · 10% above ×0.83 (sens. 2.0)</td></tr>
+<tr><td><b>Product</b></td><td>Technology and customer satisfaction; both 50 → ×1.0.</td><td>Tech 80 ×1.16 · Cust. sat 80 ×1.18</td></tr>
+<tr><td><b>Brand</b></td><td>0.6 + 0.8 × brand ÷ 100.</td><td>50 ×1.0 · 80 ×1.24 · 30 ×0.84</td></tr>
+<tr><td><b>Marketing</b></td><td>Diminishing boost from this year’s marketing (plus alliance spend) × confidence.</td><td>Standard ×1.09 · 1× ref ×1.19 · 3× ref ×1.37</td></tr>
+<tr><td><b>Sales force</b></td><td>Diminishing boost, capped at ×1.30.</td><td>Standard ×1.13 · 1× ref ×1.23</td></tr>
+<tr><td><b>Perks</b></td><td>Location ×1.06; each co-marketing alliance ×1.03.</td><td>—</td></tr>
 </tbody></table>
-<h3>Step 3 · Market share</h3>
-<p>Each company’s share of customers is its pull raised to the power <b>1.8</b>, divided by the total for everyone in the market including the incumbent (who always plays at standard). The power 1.8 means <b>advantages are amplified</b>: 20% more pull than a rival gives about 39% more customers.</p>
+<h3>Step 3 · Market share and sales</h3>
 <div class="formula">Your demand = market size × (your pull^1.8) ÷ (sum of everyone's pull^1.8, incl. the incumbent)
 Your sales  = the smaller of your demand and the stock you have available</div>
-<p><b>Market share</b> (for marking) = your end-market sales ÷ (all teams’ end-market sales + incumbent sales) in your market. Contract sales to other companies don’t count towards market share, but they do count as revenue.</p>
-<div class="box"><span class="t">Worked example</span>A delivery company (sensitivity 2.2) alone in its market prices 5% below market and spends the full reference on both marketing and sales, with its scores at 50. Its pull ≈ 1.12 (price) × 1.19 (marketing) × 1.23 (sales) ≈ 1.64, against the incumbent’s ≈ 1.24. After the 1.8 power its weight is about 1.65× the incumbent’s, so its share rises from about 65% to about 75%. But the extra marketing and sales cost ₹24,000 more, and each block earns 5% less, so it only pays if the extra volume covers both.</div>
-</section>
+<p>The power 1.8 amplifies differences: 20% more pull than a rival gives about 39% more customers. <b>Market share</b> (for marking) = your end-market sales ÷ all end-market sales in your market including the incumbent. Contract sales count as revenue, not market share.</p>
 
-<section>
-<h2>10. Your five scores (indices)</h2>
-<p>Technology, brand, customer satisfaction and employee satisfaction run from <b>0 to 100</b>, where <b>50 is the industry standard</b>. Every company starts at 50 (plus resource bonuses). Each year, each score moves <b>40% of the way</b> from where it is towards a <b>target</b> set by that year’s decisions:</p>
+<hr class="sec">
+<h2>10. Your scores (indices)</h2>
+<p>Technology, brand, customer satisfaction and employee satisfaction run <b>0–100</b>; <b>50 is the industry standard</b> and every company starts at 50 (plus resource bonuses). Each year each score moves <b>40% of the way</b> towards a target set by that year’s decisions, so a change takes about three years to have most of its effect.</p>
 <div class="formula">New score = 0.6 × old score + 0.4 × this year's target</div>
-<p>So a change in spending takes about three years to have most of its effect, and a cut is felt gradually, too.</p>
 <table>
-<thead><tr><th style="width:17%">Score</th><th>This year’s target</th><th style="width:33%">What the score does</th></tr></thead>
+<thead><tr><th style="width:16%">Score</th><th>This year’s target</th><th style="width:34%">What the score does</th></tr></thead>
 <tbody>
-<tr><td><b>Technology</b></td><td>Technology lever level + patent bonus + licence boost (if licensing).</td><td>Product quality (customer pull); lowers unit cost (tech 100 is 10% cheaper per unit than tech 50); 25% of the customer-satisfaction target; 15% of the brand target.</td></tr>
-<tr><td><b>Employee satisfaction</b></td><td>Employee-welfare level + 4 + up to 4 from sustainability + workforce bonus − 1.5 per point of inflation above normal − 3 if you ran above 97% of capacity.</td><td>Lowers unit cost (morale 100 is 15% cheaper than 50); <b>below 50, effective capacity falls</b> (to 85% of capacity at morale 0).</td></tr>
-<tr><td><b>Customer satisfaction</b></td><td>Half of the customer-service level + 25 × the share of demand you actually served + a quarter of technology − price penalty (or + bonus for low prices) + data-platform bonus.</td><td>Product quality (customer pull); 25% of the brand target.</td></tr>
-<tr><td><b>Brand</b></td><td>45% from marketing level (× confidence, incl. alliance spend) + 25% of customer satisfaction + 15% from sustainability + 15% of technology + ambassador bonus.</td><td>Directly multiplies customer pull.</td></tr>
-<tr><td><b>Contract reliability</b> (0–100%)</td><td>Only changes in years when you owe supply deliveries: moves 40% of the way towards the share you delivered.</td><td>10% of your final marks. Starts at 100%; never owing anything keeps it at 100%.</td></tr>
+<tr><td><b>Technology</b></td><td>Technology lever level + patent bonus + licence boost.</td><td>Customer pull; unit cost (tech 100 is 10% cheaper than 50); 25% of customer-satisfaction target; 15% of brand target.</td></tr>
+<tr><td><b>Employee satisfaction</b></td><td>Employee-welfare level + 4 + up to 4 from sustainability + workforce bonus − 1.5 per point of inflation above normal − 3 if above 97% of capacity.</td><td>Unit cost (morale 100 is 15% cheaper than 50); <b>below 50 effective capacity falls</b> (to 85% at morale 0).</td></tr>
+<tr><td><b>Customer satisfaction</b></td><td>Half the customer-service level + 25 × share of demand actually served + a quarter of technology ± price effect + data-platform bonus.</td><td>Customer pull; 25% of brand target.</td></tr>
+<tr><td><b>Brand</b></td><td>45% marketing level (× confidence, incl. alliances) + 25% customer satisfaction + 15% sustainability + 15% technology + ambassador bonus.</td><td>Multiplies customer pull.</td></tr>
+<tr><td><b>Contract reliability</b> (0–100%)</td><td>Changes only in years with supply deliveries owed: moves 40% of the way to the share delivered.</td><td>10% of final marks. Starts at 100%.</td></tr>
 </tbody></table>
-<h3>Unit cost in full</h3>
 <div class="formula">Unit cost = own cost × price level × event effect × power/workforce perks
-          × (1.15 − 0.3 × employee satisfaction ÷ 100) × (1.10 − 0.2 × technology ÷ 100)</div>
-<p>At morale 50 and technology 50 both brackets equal 1.0. At 80 and 80 they give 0.91 × 0.94 ≈ 0.86: <b>14% cheaper production</b>.</p>
-<h3>Effective capacity</h3>
-<div class="formula">Effective capacity = capacity × (0.85 + 0.15 × min(1, employee satisfaction ÷ 50))</div>
-<p>If you plan to produce more than your effective capacity, output is capped and your results say staffing limited output.</p>
-</section>
+          × (1.15 − 0.3 × employee satisfaction ÷ 100) × (1.10 − 0.2 × technology ÷ 100)
+Effective capacity = capacity × (0.85 + 0.15 × min(1, employee satisfaction ÷ 50))</div>
+<p>At morale and technology 50 both brackets equal 1.0; at 80 and 80 production is about 14% cheaper. Production planned above effective capacity is capped, and the results say staffing limited output.</p>
 
-<section>
+<hr class="sec">
 <h2>11. Costs, cash, debt and tax</h2>
-<h3>Every cost in your yearly results</h3>
 <table>
-<thead><tr><th style="width:20%">Cost line</th><th>How it is calculated</th></tr></thead>
+<thead><tr><th style="width:18%">Cost line</th><th>How it is calculated</th></tr></thead>
 <tbody>
 <tr><td>Production</td><td>Units produced × unit cost (section 10).</td></tr>
 <tr><td>Contract inputs</td><td>Units delivered to you under supply contracts × contract price.</td></tr>
-<tr><td>Outside inputs</td><td>Inputs you needed but didn’t get under contract × outside price (market price × 1.15 × price level × events).</td></tr>
+<tr><td>Outside inputs</td><td>Inputs needed but not under contract × outside price (market price × 1.15 × price level × events).</td></tr>
 <tr><td>Fixed costs</td><td>Fixed cost × price level (× 0.9 with permits).</td></tr>
-<tr><td>Spending levers</td><td>The total of your six levers.</td></tr>
-<tr><td>Deals</td><td>Licence fees you pay, your share of co-marketing alliances, interest on loans from other companies.</td></tr>
+<tr><td>Spending levers</td><td>Total of the six levers.</td></tr>
+<tr><td>Deals</td><td>Licence fees paid, alliance fees, interest on loans from other companies.</td></tr>
 <tr><td>Holding</td><td>Unsold stock at year end × unit cost × 5%.</td></tr>
 <tr><td>Interest</td><td>Bank debt at the start of the year × interest rate.</td></tr>
-<tr><td>Penalties</td><td>20% of the contract value of units you failed to deliver.</td></tr>
-<tr><td>Research</td><td>₹25,000 for each market research report bought this year.</td></tr>
+<tr><td>Penalties</td><td>20% of the contract value of units not delivered.</td></tr>
+<tr><td>Research</td><td>₹25,000 per market research report bought this year.</td></tr>
 </tbody></table>
-<h3>Income</h3>
-<p><b>Revenue</b> = end-market sales × your price + units delivered to other companies × contract price. Plus <b>deal income</b> (licence fees and loan interest received) and <b>penalties received</b> from suppliers who under-delivered to you.</p>
-<h3>Tax and losses</h3>
-<p>Corporate tax is <b>25%</b> of profit (events can change the rate). Losses are <b>carried forward</b>: a loss in one year reduces taxable profit in later years until used up.</p>
-<h3>Cash</h3>
+<p><b>Revenue</b> = end-market sales × your price + units delivered to other companies × contract price. <b>Deal income</b> = licence fees and loan interest received; <b>penalties received</b> come from suppliers who under-delivered.</p>
+<p><b>Tax:</b> 25% of profit (events can change it). Losses are <b>carried forward</b> and reduce taxable profit in later years until used up.</p>
 <div class="formula">Cash = previous cash + profit after tax − new capacity + bank borrowing − bank repayment
-       + loans received from companies − loans you lent − loan instalments you pay + instalments you receive</div>
-<p>If cash would be negative, the bank lends you exactly enough to reach zero, adds a <b>5% fee</b>, and records a year of financial distress. Keep a cash buffer, especially before big capacity investments or when you have lent money to another company.</p>
-<h3>Company value (equity)</h3>
-<div class="formula">Equity = cash + (capacity + capacity being built) × build cost per unit × 50% × price level
+       + loans received from companies − loans lent − loan instalments paid + instalments received
+Equity = cash + (capacity + capacity being built) × build cost per unit × 50% × price level
          + unsold stock × unit cost × price level − bank debt</div>
-<p><b>Return on equity (ROE)</b> = (final equity − starting equity) ÷ starting equity. Starting equity uses the full ₹12,00,000 budget plus your starting capacity. ROE is the biggest single part of your marks.</p>
-<div class="box warn"><span class="t">Things that quietly reduce equity</span>
-<ul style="margin:0"><li>Auction spending that doesn’t pay back.</li><li>Building capacity you don’t use (counted at only half its cost).</li><li>Large unsold stock (holding costs every year).</li><li>Emergency loans (5% fee).</li><li>Bank debt (interest every year on what you owe at the start of the year).</li></ul></div>
-</section>
+<p>If cash would be negative, the bank lends exactly enough to reach zero, adds a <b>5% fee</b>, and records a year of financial distress.</p>
+<p><b>Return on equity (ROE)</b> = (final equity − starting equity) ÷ starting equity, where starting equity uses the full ₹12,00,000 budget plus starting capacity. Equity is lowered by auction spending, unused capacity (valued at half its cost), unsold stock, emergency-loan fees and bank interest.</p>
 
-<section>
+<hr class="sec">
 <h2>12. Deals between companies</h2>
-<p>While the game is running (including while paused) you can propose a loan to any company, and a supply contract, licence or co-marketing alliance to any of your <b>four partners</b> (section 6). You can sign as many deals as you like, including several with the same partner. A proposal is <b>binding once the other company accepts</b>. Accepted deals apply from the year in which they are accepted (when that year is processed) and run for the agreed number of years (cut short if they would go past year 5). You can have up to <b>10 open proposals</b> at a time; the proposer can withdraw before acceptance, and the other side can accept or decline.</p>
+<p>While the game runs (including while paused) a company can propose a <b>loan to any company</b> and a <b>supply contract, licence or co-marketing alliance to any of its four partners</b> (section 6). There is no limit on signed deals, including several with one partner. A proposal is <b>binding once accepted</b>, applies from the year it is accepted (when that year is processed) and runs for the agreed years (cut short at year 5). Each company can have up to <b>10 open proposals</b>; the proposer can withdraw before acceptance, the other side can accept or decline. The deal screen shows only the deal types that fit the chosen company and the outside price for supply deals.</p>
 <table>
-<thead><tr><th style="width:16%">Deal type</th><th>How it works</th><th style="width:24%">Limits</th></tr></thead>
+<thead><tr><th style="width:15%">Deal type</th><th>How it works</th><th style="width:25%">Limits</th></tr></thead>
 <tbody>
-<tr><td><b>Supply contract</b></td><td>The <b>seller</b> delivers a fixed number of units every year to the <b>buyer</b> at an agreed price per unit. Only allowed if the buyer uses the seller’s product as an input (section 6).<br><br><b>Delivery:</b> sellers fill contracts <i>before</i> selling to customers, from last year’s stock plus this year’s production. If a seller doesn’t have enough for all its contracts, every contract gets the same percentage, and the seller pays the buyer a <b>penalty of 20%</b> of the contract value of the missing units. The buyer automatically covers the gap from outside suppliers.<br><br><b>Buyer:</b> pays for units delivered. Units beyond what you need for this year’s production are <b>wasted</b> (still paid for), so size contracts to your planned production.</td><td>Units: up to 2,000 a year.<br>Price: ₹1 up to 3× the outside price.<br>Length: 1 year up to the years remaining.</td></tr>
-<tr><td><b>Technology licence</b></td><td>The <b>licensee</b> pays the <b>licensor</b> a yearly fee. While the licence runs, the licensee’s technology target gets a boost of 60% of the gap between the two companies’ technology (at least +5). The licensor’s technology is unaffected.</td><td>Fee: ₹1,000 to ₹10,00,000 a year.<br>Only with a partner, or another team running the same kind of company.</td></tr>
-<tr><td><b>Loan between companies</b></td><td>The <b>lender</b> transfers the amount to the <b>borrower</b> when the first year is processed. The borrower repays in equal instalments of principal every year, starting that same year, plus interest on the balance still owed (so interest falls each year).</td><td>Amount: ₹10,000 to ₹15,00,000.<br>Interest: 0% to 30% a year.<br>The lender must have the cash when the deal is accepted.</td></tr>
-<tr><td><b>Co-marketing alliance</b></td><td>Both partners pay the same yearly fee into a joint campaign. Each partner gets <b>1.5× its fee</b> counted as extra marketing (for customer pull and brand) and a further <b>+3% customer pull</b>. Allies must be partners that share customers, never two companies of the same kind.</td><td>Fee per partner: ₹5,000 to ₹5,00,000 a year.</td></tr>
+<tr><td><b>Supply contract</b></td><td>The <b>seller</b> delivers a fixed number of units every year to the <b>buyer</b> at an agreed price. Sellers fill contracts <i>before</i> selling to customers, from last year’s stock plus this year’s production. If a seller cannot cover all its contracts, each gets the same percentage, the seller pays the buyer a <b>penalty of 20%</b> of the contract value of the missing units, and the buyer covers the gap from outside suppliers. The buyer pays for units delivered; units beyond its needs for that year’s production are <b>wasted</b> but still paid for. Contract prices do not rise with inflation or events.</td><td>Only where the buyer uses the seller’s product.<br>Units: up to 2,000 a year.<br>Price: ₹1 to 3× the outside price.<br>Length: 1 year to years remaining.</td></tr>
+<tr><td><b>Technology licence</b></td><td>The <b>licensee</b> pays the <b>licensor</b> a yearly fee. While it runs, the licensee’s technology target gets 60% of the gap between the two companies’ technology (at least +5). The licensor is unaffected.</td><td>Partners, or two teams of the same type.<br>Fee: ₹1,000–₹10,00,000 a year.</td></tr>
+<tr><td><b>Loan between companies</b></td><td>The <b>lender</b> transfers the amount when the first year is processed. The borrower repays equal principal instalments every year from that year, plus interest on the balance still owed.</td><td>Any two companies.<br>₹10,000–₹15,00,000; 0–30% interest.<br>Lender must have the cash at acceptance.</td></tr>
+<tr><td><b>Co-marketing alliance</b></td><td>Both partners pay the same yearly fee into a joint campaign. Each gets <b>1.5× its fee</b> counted as extra marketing (pull and brand) plus <b>+3% customer pull</b>.</td><td>Partners only, never two teams of the same type.<br>Fee: ₹5,000–₹5,00,000 a year each.</td></tr>
 </tbody></table>
-<h3>Why supply deals are the best money in the game</h3>
-<div class="box tip"><span class="t">Example: battery maker ↔ vehicle maker</span>
-The vehicle maker needs 100 packs; outside, they cost ₹2,300 each (₹2,30,000).
-They agree on <b>100 packs a year at ₹2,050</b>.<br>
-• <b>Vehicle maker</b> saves ₹250 × 100 = <b>₹25,000 a year</b>. Its year-1 profit more than doubles.<br>
-• <b>Battery maker</b> sells 100 extra packs on top of its own customers. Each costs about ₹1,175 to make (raw material included), so it earns about ₹875 × 100 = <b>₹87,500 a year</b> extra contribution, using capacity that was sitting idle.<br>
-Both win. The outside supplier loses the sale.</div>
-<h3>How to negotiate</h3>
-<ul>
-<li><b>Know the outside price.</b> The deal screen shows it. A buyer gains from any price below it; a seller gains from any price above its own cost per unit (own unit cost + its own inputs).</li>
-<li><b>Size the deal to need.</b> Buyer: units = planned production × units needed per unit. Seller: make sure you can deliver every year (production + stock ≥ all contracts) or you pay penalties and lose reliability.</li>
-<li><b>Lock in early.</b> Longer deals protect against events (a lithium shock raises outside battery prices by 40%, but a fixed contract price doesn’t change). Contract prices don’t rise with inflation either, which favours buyers in long deals.</li>
-<li><b>Use deals to grow the ecosystem.</b> Your suppliers producing more raises demand for companies that depend on them, and adoption for everyone.</li>
-<li><b>Deal value counts.</b> The total value of deals you sign (supply: units × price × years; loan: amount; licence and alliance: fee × years) decides the <b>Top deal-maker</b> award.</li>
-</ul>
-</section>
+<div class="box"><span class="t">Example: what a supply contract changes</span>The vehicle maker needs 100 packs; outside they cost ₹2,300 each. At <b>100 packs a year for ₹2,050</b>: the vehicle maker pays ₹25,000 a year less for inputs; the battery maker sells 100 extra packs that cost about ₹1,175 each to make, adding about ₹87,500 a year of contribution from capacity that would otherwise be idle.</div>
+<p><b>Deal value</b> (supply: units × price × years; loan: amount; licence and alliance: fee × years) is credited to both sides and decides the <b>Top deal-maker</b> award.</p>
 
-<section>
-<h2>13. Market research and messages</h2>
-<h3>Market research</h3>
-<p>While the game is running you can buy a research report on any other company for <b>₹25,000</b> (charged as a cost when the current year is processed). The report arrives in your inbox at once and shows estimates (within about ±8%) from that company’s latest processed year:</p>
-<ul>
-<li>revenue, net profit, cash and bank debt;</li>
-<li>capacity (and capacity being built), production and inventory;</li>
-<li>spending on marketing, technology and employees;</li>
-<li>technology, customer satisfaction, employee satisfaction and contract reliability;</li>
-<li>which auction resources it owns.</li>
-</ul>
-<p>Use research before negotiating (can a supplier really deliver? does a borrower have the cash?) or to see how a rival in your market is competing.</p>
-<h3>Messages</h3>
-<p>You can send a message to everyone or privately to one company. Deal proposals, acceptances and system announcements (lots sold, years processed, events) also appear in the message feed. Messages are not binding; only accepted deals are.</p>
-<h3>Company name</h3>
-<p>After the auction, name your company (at least 2 characters). It appears in results and awards. You can rename it until the game finishes.</p>
+<hr class="sec">
+<h2>13. Research, messages and company name</h2>
+<p><b>Market research:</b> while the game runs, a report on any other company costs <b>₹25,000</b> (charged when the current year is processed). It arrives in the inbox at once with estimates (±8%) from that company’s latest processed year: revenue, net profit, cash and bank debt; capacity (and capacity being built), production and inventory; spending on marketing, technology and employees; technology, customer and employee satisfaction, contract reliability; and auction resources owned.</p>
+<p><b>What other companies see without research:</b> each company’s name, type, owned resources, and last year’s price, units sold, market share, brand and customer satisfaction; which companies have active deals with each other (type and years, not terms).</p>
+<p><b>Messages</b> go to everyone or privately to one company. Deal proposals, acceptances and system announcements also appear in the feed. Messages are not binding; only accepted deals are.</p>
+<p><b>Company name:</b> set after the auction (at least 2 characters); shown in results and awards; can be changed until the game finishes.</p>
 
-<div style="margin-top:16pt"></div>
+<hr class="sec">
 <h2>14. The economy and events</h2>
 <table>
-<thead><tr><th style="width:20%">Economy variable</th><th class="n">Start</th><th>What it does</th></tr></thead>
+<thead><tr><th style="width:17%">Variable</th><th class="n">Start</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><b>Inflation</b></td><td class="n">5% a year</td><td>Every year the <b>price level</b> rises by inflation: market prices, unit costs, fixed costs, build costs, outside input prices and lever references all go up. Inflation above 5% also erodes employee morale (−1.5 target points per extra point of inflation).</td></tr>
-<tr><td><b>GDP growth</b></td><td class="n">6% a year</td><td>Every market grows by this much each year. It also sets <b>consumer confidence</b> = 1 + (GDP growth − 4%) ÷ 25, which scales market size, marketing’s effect and brand building.</td></tr>
-<tr><td><b>Interest rate</b></td><td class="n">9% a year</td><td>Charged on bank debt.</td></tr>
-<tr><td><b>Corporate tax</b></td><td class="n">25%</td><td>Charged on profit after carried-forward losses.</td></tr>
-<tr><td><b>EV adoption</b></td><td class="n">1.0</td><td>Multiplies every market. Each year it moves 30% of the way towards how much the teams together sold to customers compared with a normal level (range 0.5–2.0). When companies serve their markets well, adoption grows and everyone’s market gets bigger; if many under-produce or overprice, it shrinks.</td></tr>
+<tr><td><b>Inflation</b></td><td class="n">5%</td><td>The <b>price level</b> rises by inflation each year: market prices, unit and fixed costs, build costs, outside prices and lever references. Inflation above 5% lowers the employee-morale target (−1.5 per extra point).</td></tr>
+<tr><td><b>GDP growth</b></td><td class="n">6%</td><td>Every market grows by this each year. Sets <b>consumer confidence</b> = 1 + (GDP growth − 4%) ÷ 25, which scales market size, marketing and brand building.</td></tr>
+<tr><td><b>Interest rate</b></td><td class="n">9%</td><td>Charged on bank debt.</td></tr>
+<tr><td><b>Corporate tax</b></td><td class="n">25%</td><td>On profit after carried-forward losses.</td></tr>
+<tr><td><b>EV adoption</b></td><td class="n">1.0</td><td>Multiplies every market. Each year moves 30% of the way towards how much all teams together sold to customers compared with normal (range 0.5–2.0): it grows when markets are well served and shrinks when many companies under-produce or overprice.</td></tr>
 </tbody></table>
-</section>
-
-<section>
-<h3 style="margin-top:0">Events</h3>
-<p>Events are announced in the message feed. Some last only for the year they happen (demand, outside prices, unit costs, confidence); others permanently shift the economy (interest, tax, inflation, GDP growth, adoption). Organisers schedule several events across the five years and can trigger others. The possible events are:</p>
+<h3>Events</h3>
+<p>Events appear in the message feed. Some last only the year they happen (demand, outside prices, unit costs, confidence); others shift the economy permanently (interest, tax, inflation, GDP growth, adoption). Organisers schedule several across the five years and can trigger others.</p>
 <table>
 <thead><tr><th style="width:24%">Event</th><th>Effect</th></tr></thead>
 <tbody>
 <tr><td>Lithium supply shock</td><td>This year: outside battery prices +40%, battery makers’ unit costs +25%.</td></tr>
-<tr><td>Interest rate hike</td><td>Interest +3 points (permanent). Leasing demand −10% this year.</td></tr>
-<tr><td>EV purchase subsidy</td><td>This year: EV demand +15%, leasing demand +10%. Adoption +0.05 (permanent).</td></tr>
-<tr><td>Shift to shared mobility</td><td>This year: fleet demand +20%, delivery +10%, EV demand −10%.</td></tr>
+<tr><td>Interest rate hike</td><td>Interest +3 points (permanent); leasing demand −10% this year.</td></tr>
+<tr><td>EV purchase subsidy</td><td>This year: EV demand +15%, leasing +10%. Adoption +0.05 (permanent).</td></tr>
+<tr><td>Shift to shared mobility</td><td>This year: fleet demand +20%, delivery +10%, EV −10%.</td></tr>
 <tr><td>Petrol price spike</td><td>This year: all markets +10%. Adoption +0.1 (permanent).</td></tr>
-<tr><td>Grid outages</td><td>This year: charging demand −25%, swapping demand +20%.</td></tr>
+<tr><td>Grid outages</td><td>This year: charging demand −25%, swapping +20%.</td></tr>
 <tr><td>Recession</td><td>GDP growth −4 points (permanent); confidence ×0.85 this year; adoption −0.05.</td></tr>
 <tr><td>Economic boom</td><td>GDP growth +3 points (permanent); confidence ×1.12 this year.</td></tr>
-<tr><td>Inflation spike</td><td>Inflation +4 points (permanent): costs rise faster and staff morale suffers unless welfare spending keeps up.</td></tr>
-<tr><td>Corporate tax increase</td><td>Tax +5 points (permanent).</td></tr>
-<tr><td>Green tax incentive</td><td>Tax −5 points (permanent).</td></tr>
-<tr><td>Chip shortage</td><td>This year: EV unit costs +20%, software unit costs +15%, outside vehicle prices +15%.</td></tr>
+<tr><td>Inflation spike</td><td>Inflation +4 points (permanent).</td></tr>
+<tr><td>Corporate tax increase / Green tax incentive</td><td>Tax +5 / −5 points (permanent).</td></tr>
+<tr><td>Chip shortage</td><td>This year: EV unit costs +20%, software +15%, outside vehicle prices +15%.</td></tr>
 </tbody></table>
 
-<div style="margin-top:16pt"></div>
-<h2>15. How you are marked, and awards</h2>
-<p>After year 5, each company is scored on six criteria. Five are compared across all companies (the best company in a criterion scores 1, the worst 0, others in between); contract reliability is used as it is (0–100%).</p>
+<hr class="sec">
+<h2>15. Marking and awards</h2>
+<p>After year 5 each company is scored on six criteria. Five are compared across companies (best = 1, worst = 0, others in between); contract reliability is used as it is (0–100%). Profit is compared as return on equity, so different company types can score equally well.</p>
 <table>
 <thead><tr><th>Criterion</th><th class="n">Weight</th><th>Measured as</th></tr></thead>
 <tbody>
 <tr><td><b>Return on equity</b></td><td class="n">35%</td><td>(final equity − starting equity) ÷ starting equity</td></tr>
-<tr><td><b>Revenue</b></td><td class="n">15%</td><td>Total revenue over the five years</td></tr>
+<tr><td><b>Revenue</b></td><td class="n">15%</td><td>Total revenue over five years</td></tr>
 <tr><td><b>Market share</b></td><td class="n">15%</td><td>Average yearly share of your end market</td></tr>
 <tr><td><b>Satisfaction</b></td><td class="n">15%</td><td>Average of final customer and employee satisfaction</td></tr>
 <tr><td><b>Brand</b></td><td class="n">10%</td><td>Final brand score</td></tr>
-<tr><td><b>Contract reliability</b></td><td class="n">10%</td><td>Final reliability (100% if you never failed a delivery)</td></tr>
+<tr><td><b>Contract reliability</b></td><td class="n">10%</td><td>Final reliability (100% if no delivery was ever missed)</td></tr>
 </tbody></table>
 <div class="formula">Composite = weighted sum of the six (0 to 1)
 Marks     = 40% of the round's maximum + 60% × composite</div>
-<p>Every company that plays gets at least 40% of the round’s marks; the remaining 60% depends on how you compare with everyone else. Because scores are compared across companies, <b>being better than the others matters more than any absolute number</b>. Different company types can score equally well: profit is compared as return on equity, not raw rupees.</p>
-</section>
+<p><b>Awards</b> go to the highest in: net profit (Most profitable) · total revenue (Highest revenue) · average market share (Highest market share) · return on equity (Best return on investment) · revenue growth year 1 to 5 (Fastest growing) · customer satisfaction (Happiest customers) · employee satisfaction (Best employer) · technology (Most innovative) · brand (Strongest brand) · value of deals signed (Top deal-maker) · tax paid (Biggest taxpayer). Ties share an award; none is given if nobody earned anything in it or every company is tied.</p>
 
-<section>
-<h3 style="margin-top:0">Awards</h3>
+<hr class="sec">
+<h2>16. Quick reference and glossary</h2>
 <table>
-<thead><tr><th style="width:35%">Award</th><th>Goes to the highest</th></tr></thead>
 <tbody>
-<tr><td>Most profitable</td><td>Net profit over the game</td></tr>
-<tr><td>Highest revenue</td><td>Total revenue</td></tr>
-<tr><td>Highest market share</td><td>Average share of its market</td></tr>
-<tr><td>Best return on investment</td><td>Return on starting equity</td></tr>
-<tr><td>Fastest growing</td><td>Revenue growth from year 1 to year 5</td></tr>
-<tr><td>Happiest customers</td><td>Final customer satisfaction</td></tr>
-<tr><td>Best employer</td><td>Final employee satisfaction</td></tr>
-<tr><td>Most innovative</td><td>Final technology index</td></tr>
-<tr><td>Strongest brand</td><td>Final brand</td></tr>
-<tr><td>Top deal-maker</td><td>Total value of deals signed</td></tr>
-<tr><td>Biggest taxpayer</td><td>Total tax paid</td></tr>
+<tr><td style="width:32%">Base budget per team</td><td>₹12,00,000</td><td style="width:30%">Outside supplier markup</td><td>15% over market price</td></tr>
+<tr><td>Years · decision window · review</td><td>5 · 10 min · 5 min</td><td>Contract shortfall penalty</td><td>20% of missing units’ value</td></tr>
+<tr><td>Identity reserve · minimum raise</td><td>₹50,000 · ₹5,000</td><td>Holding cost on unsold stock</td><td>5% of unit cost a year</td></tr>
+<tr><td>Lot time · soft-close extension</td><td>45 s · 10 s</td><td>Allowed price range</td><td>0.3× to 3× market price</td></tr>
+<tr><td>Bank credit limit · interest</td><td>₹15,00,000 · 9%</td><td>Lever reference</td><td>5% of price × base demand</td></tr>
+<tr><td>Emergency loan fee</td><td>5%</td><td>Max capacity added per year</td><td>= starting capacity</td></tr>
+<tr><td>Corporate tax</td><td>25%, losses carried forward</td><td>Score movement per year</td><td>40% of the way to target</td></tr>
+<tr><td>Inflation · GDP growth</td><td>5% · 6%</td><td>Market research</td><td>₹25,000 per report</td></tr>
+<tr><td>Incumbent share at standard</td><td>35%</td><td>Open proposals per company</td><td>10</td></tr>
 </tbody></table>
-<p class="small muted">Ties share an award. An award is not given if nobody earned anything in it, or if every company is tied.</p>
-
-<div style="margin-top:14pt"></div>
-<h2>16. How to make money: strategy guide</h2>
-<h3>1 · Before the auction</h3>
-<ul>
-<li>Decide which company types you want and which you’d accept. Strong at standard settings: <b>software</b> and <b>charging</b> (healthy margins), <b>battery</b> (hub with many contract customers), <b>EV maker</b> (biggest revenue). Weak at standard settings: <b>leasing</b> and <b>delivery</b>, unless they land good supply deals.</li>
-<li>Don’t overpay. Every rupee over the reserve must be earned back. An identity everyone wants can be worth less than a cheaper one with a good deal partner.</li>
-<li>Buy resources that fit your company (section 4), and only at prices below their five-year value.</li>
-</ul>
-<h3>2 · Year 1: build your deal network</h3>
-<ul>
-<li><b>Buyers:</b> list your inputs (section 6) and get every one of them under a supply contract below the outside price, sized to your planned production, for as many years as possible.</li>
-<li><b>Sellers:</b> sell your spare capacity. Most suppliers can make far more than their end market wants. Contract sales are extra revenue at almost no extra fixed cost.</li>
-<li>Agree prices that leave both sides better off; partners who profit stay reliable.</li>
-</ul>
-</section>
-
-<section>
-<h3 style="margin-top:0">3 · Every year: price and production</h3>
-<ul>
-<li>Check last year’s results: if customers wanted more than you sold, produce more (and maybe raise price a little); if stock piled up, produce less or cut price.</li>
-<li>Produce enough for <b>contracts + expected demand</b>. Running out on a contract costs a 20% penalty and reliability marks.</li>
-<li>Price relative to market: in price-sensitive markets (delivery 2.2) small cuts win big volume; in less sensitive ones (battery, leasing and software 1.8) you can price higher.</li>
-</ul>
-<h3>4 · Spend where it compounds</h3>
-<ul>
-<li>Keep <b>employee welfare</b> at least at standard: morale below 50 cuts capacity and raises costs. Raise it when inflation spikes.</li>
-<li><b>Technology</b> pays twice: lower unit costs and more customer pull. High-volume companies benefit most.</li>
-<li>Spend on <b>customer service</b> and keep enough stock: satisfaction is 15% of marks (with morale) and feeds brand.</li>
-<li>Don’t pour money beyond about 1.5× the reference into any one lever: returns flatten.</li>
-</ul>
-<h3>5 · Capacity and cash</h3>
-<ul>
-<li>Build capacity only for demand you can see: sales that hit your limit, or new contracts. It takes a year to come online and is valued at half its cost at the end.</li>
-<li>Keep a cash buffer; emergency loans cost 5%. Borrowing at 9% is fine if what you fund earns more than 9%.</li>
-<li>Repay bank debt once you have spare cash and nothing better to fund: interest is charged every year on what you owe at the start of the year.</li>
-</ul>
-<h3>6 · React to events</h3>
-<ul>
-<li>Fixed-price supply contracts protect you from price shocks.</li>
-<li>Recessions cut demand: trim production to avoid stock. Booms and subsidies: produce more.</li>
-<li>Inflation spikes: raise prices with the market and raise employee spending.</li>
-</ul>
-<div class="box warn"><span class="t">Common mistakes</span>
-<ul style="margin:0">
-<li>Forgetting to submit (a carried plan makes no investments and doesn’t react).</li>
-<li>Signing supply contracts you can’t deliver, or buying more units than you use.</li>
-<li>Building capacity “just in case”.</li>
-<li>Cutting employee welfare to save money, then losing capacity and paying higher unit costs.</li>
-<li>Pricing far above market: customers leave and satisfaction falls.</li>
-<li>Overspending at the auction.</li>
-</ul></div>
-</section>
-
-<section>
-<h2>17. Quick reference and glossary</h2>
-<table>
-<thead><tr><th style="width:46%">Standard setting</th><th class="n">Value</th></tr></thead>
-<tbody>
-<tr><td>Base budget per team</td><td class="n">₹12,00,000</td></tr>
-<tr><td>Years · decision window</td><td class="n">5 years · 10 minutes each, plus a 5-minute year in review between years (organisers may change)</td></tr>
-<tr><td>Identity reserve · minimum raise</td><td class="n">₹50,000 · ₹5,000</td></tr>
-<tr><td>Auction lot time · soft-close extension</td><td class="n">45 s · 10 s</td></tr>
-<tr><td>Bank credit limit · interest</td><td class="n">₹15,00,000 · 9% a year</td></tr>
-<tr><td>Emergency loan fee</td><td class="n">5%</td></tr>
-<tr><td>Corporate tax</td><td class="n">25% (losses carried forward)</td></tr>
-<tr><td>Inflation · GDP growth</td><td class="n">5% · 6% a year</td></tr>
-<tr><td>Incumbent share at standard play</td><td class="n">35%</td></tr>
-<tr><td>Outside supplier markup</td><td class="n">15% over market price</td></tr>
-<tr><td>Contract shortfall penalty</td><td class="n">20% of missing units’ contract value</td></tr>
-<tr><td>Holding cost on unsold stock</td><td class="n">5% of unit cost a year</td></tr>
-<tr><td>Allowed price range</td><td class="n">0.3× to 3× market price</td></tr>
-<tr><td>Lever reference</td><td class="n">5% of market price × base demand</td></tr>
-<tr><td>Max capacity added per year</td><td class="n">= starting capacity</td></tr>
-<tr><td>Score movement per year</td><td class="n">40% of the way to target</td></tr>
-<tr><td>Market research</td><td class="n">₹25,000 per report</td></tr>
-<tr><td>Open proposals per company</td><td class="n">10</td></tr>
-</tbody></table>
-<h3>Glossary</h3>
 <table><tbody>
-<tr><td style="width:22%"><b>Adoption</b></td><td>How widely EVs are used; multiplies every market. Grows when the ecosystem serves customers well.</td></tr>
-<tr><td><b>Capacity</b></td><td>The most units you can make in a year. Effective capacity is lower when morale is below 50.</td></tr>
-<tr><td><b>Customer pull</b></td><td>How attractive your offer is to customers compared with rivals (price, product, brand, marketing, sales, perks).</td></tr>
-<tr><td><b>End market</b></td><td>Consumers who buy your product directly, shared with the incumbent and any same-type teams.</td></tr>
-<tr><td><b>Equity</b></td><td>What your company is worth: cash + half the value of capacity + stock − debt.</td></tr>
-<tr><td><b>Fill</b></td><td>The share of customer demand you actually served; low fill hurts customer satisfaction.</td></tr>
-<tr><td><b>Incumbent</b></td><td>A simulated established competitor in every market that always plays at standard.</td></tr>
-<tr><td><b>Inputs</b></td><td>Products from other company types you need for each unit you make.</td></tr>
-<tr><td><b>Lever reference</b></td><td>Your company’s yardstick for spending; 40% of it is “standard”.</td></tr>
-<tr><td><b>Outside price</b></td><td>What unsupplied inputs cost from outside suppliers: market price × 1.15 (× inflation, × events).</td></tr>
-<tr><td><b>Price level</b></td><td>Starts at 1 and grows by inflation each year; all prices and costs scale with it.</td></tr>
-<tr><td><b>Reliability</b></td><td>Your record of delivering what you promised on supply contracts.</td></tr>
-<tr><td><b>ROE</b></td><td>Return on equity: growth in company value relative to the starting value with the full budget.</td></tr>
+<tr><td style="width:18%"><b>Adoption</b></td><td>How widely EVs are used; multiplies every market.</td></tr>
+<tr><td><b>Capacity</b></td><td>Most units makeable in a year; effective capacity is lower when morale is below 50.</td></tr>
+<tr><td><b>Customer pull</b></td><td>Attractiveness to customers compared with rivals (price, product, brand, marketing, sales, perks).</td></tr>
+<tr><td><b>Deal partner</b></td><td>One of the four companies a company can sign supply, licence and co-marketing deals with.</td></tr>
+<tr><td><b>End market</b></td><td>Consumers buying directly, shared with the incumbent and same-type teams.</td></tr>
+<tr><td><b>Equity</b></td><td>Company value: cash + half the value of capacity + stock − debt.</td></tr>
+<tr><td><b>Fill</b></td><td>Share of customer demand actually served; low fill lowers customer satisfaction.</td></tr>
+<tr><td><b>Incumbent</b></td><td>Simulated competitor in every market that always plays standard.</td></tr>
+<tr><td><b>Inputs</b></td><td>Products of other company types needed for each unit made.</td></tr>
+<tr><td><b>Outside price</b></td><td>Cost of inputs not under contract: market price × 1.15 (× inflation, × events).</td></tr>
+<tr><td><b>Price level</b></td><td>Starts at 1, grows by inflation; all prices and costs scale with it.</td></tr>
+<tr><td><b>Reliability</b></td><td>Record of delivering what was promised on supply contracts.</td></tr>
+<tr><td><b>ROE</b></td><td>Growth in company value relative to the starting value with the full budget.</td></tr>
 </tbody></table>
-</section>
 
 </body>
 </html>
