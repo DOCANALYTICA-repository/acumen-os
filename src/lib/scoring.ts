@@ -1,7 +1,7 @@
 import "server-only";
 import type { Question } from "@prisma/client";
 import { db, parseJson } from "./db";
-import { manualSettings } from "./rounds";
+import { effectiveStatus, manualSettings } from "./rounds";
 import { parseConfig } from "./sim/model";
 import { guessPoints, MAX_GUESS_POINTS } from "./live-quiz-types";
 
@@ -72,7 +72,7 @@ export type LeaderboardRow = {
   rank: number;
 };
 
-/** Per-round percentage scores and the weighted overall score for every eligible team. */
+/** Per-round percentage scores and the overall score (equal-weight average of the rounds reached so far) for every eligible team. */
 export async function computeLeaderboard() {
   const [rounds, teams, attempts, scores, overrides] = await Promise.all([
     db.round.findMany({ orderBy: { order: "asc" }, include: { questions: true, criteria: true, economy: { select: { config: true } } } }),
@@ -91,7 +91,6 @@ export async function computeLeaderboard() {
   }
 
   const pct = (raw: number, max: number) => (max > 0 ? Math.min(100, (raw / max) * 100) : 0);
-  const totalWeight = rounds.reduce((s, r) => s + r.weight, 0) || 1;
 
   const rows: LeaderboardRow[] = teams.map((t) => {
     const perRound: Record<string, number | null> = {};
@@ -116,18 +115,34 @@ export async function computeLeaderboard() {
         perRound[r.id] = a ? pct((a.autoScore ?? 0) + (a.manualScore ?? 0), maxByRound[r.id]) : null;
       }
     }
-    const overall = rounds.reduce((s, r) => s + (perRound[r.id] ?? 0) * r.weight, 0) / totalWeight;
     const lead = t.members.find((m) => m.isLead) ?? t.members[0];
-    return { teamId: t.id, teamName: t.name, college: lead?.user.college ?? "", perRound, overall, rank: 0 };
+    return { teamId: t.id, teamName: t.name, college: lead?.user.college ?? "", perRound, overall: 0, rank: 0 };
   });
+
+  // Overall = weighted average over the rounds reached so far, using each round's weight rescaled to the rounds reached.
+  // E.g. weights 5/5/20/30/40: after Round 1 it counts 100%; after Round 2 they count 50/50; after Round 3 5/30, 5/30, 20/30;
+  // at the end 5%, 5%, 20%, 30%, 40%. A round is reached once it is live or closed, or once any team has a score in it;
+  // every earlier round counts too (a team with no score there gets 0).
+  const reached = rounds.filter((r) => {
+    const st = effectiveStatus(r);
+    return st === "LIVE" || st === "CLOSED" || rows.some((row) => row.perRound[r.id] !== null);
+  });
+  const upTo = reached.length ? Math.max(...reached.map((r) => r.order)) : 0;
+  const counted = rounds.filter((r) => r.order <= upTo);
+  const countedWeight = counted.reduce((s, r) => s + Math.max(0, r.weight), 0);
+  // All-zero weights fall back to equal shares.
+  const weightOf: Record<string, number> = Object.fromEntries(
+    rounds.map((r) => [r.id, !counted.includes(r) ? 0 : countedWeight > 0 ? Math.max(0, r.weight) / countedWeight : 1 / counted.length]),
+  );
+  for (const row of rows) row.overall = rounds.reduce((s, r) => s + (row.perRound[r.id] ?? 0) * weightOf[r.id], 0);
 
   rows.sort((a, b) => b.overall - a.overall);
   rows.forEach((r, i) => (r.rank = i > 0 && Math.abs(r.overall - rows[i - 1].overall) < 1e-9 ? rows[i - 1].rank : i + 1));
-  return { rounds, rows, maxByRound };
+  return { rounds, rows, maxByRound, weightOf, countedRounds: counted.length };
 }
 
 /** Rank teams by a single round's score (for cut-offs). */
-export function rankByRound(rows: LeaderboardRow[], roundId: string) {
+export function rankByRound(rows: LeaderboardRow[], roundId: string): LeaderboardRow[] {
   return [...rows]
     .filter((r) => r.perRound[roundId] !== null)
     .sort((a, b) => (b.perRound[roundId] ?? 0) - (a.perRound[roundId] ?? 0));

@@ -5,10 +5,9 @@ import { Badge, Card, PageHeader, cls, fmtDate, statusTone } from "@/components/
 
 export default async function AdminRounds() {
   const rounds = await db.round.findMany({ orderBy: { order: "asc" }, include: { _count: { select: { questions: true, attempts: true, submissions: true, criteria: true } } } });
-  const totalWeight = rounds.reduce((s, r) => s + r.weight, 0);
   return (
     <>
-      <PageHeader title="Rounds" subtitle={`5 rounds · leaderboard weights total ${totalWeight}`} />
+      <PageHeader title="Rounds" subtitle={`5 rounds · final leaderboard weights ${rounds.map((r) => r.weight).join(" / ")} (rescaled over the rounds reached so far; see Results)`} />
       <Card>
         <table className="w-full">
           <thead>

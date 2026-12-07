@@ -81,7 +81,7 @@ export function standings(teams: { id: string; name: string }[], answers: LiveAn
 }
 
 /** Questions in play order: the order fixed when the lobby opened, or the round's current order. */
-async function orderedQuestions(roundId: string, live: LiveQuiz | null) {
+export async function orderedQuestions(roundId: string, live: LiveQuiz | null) {
   const questions = await db.question.findMany({ where: { roundId }, orderBy: { order: "asc" } });
   if (!live) return questions;
   const byId = new Map(questions.map((q) => [q.id, q]));

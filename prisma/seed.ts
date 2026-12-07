@@ -19,6 +19,8 @@ import { GUESSTIMATES } from "./guesstimates";
 
 const db = new PrismaClient();
 const DAY = 86_400_000;
+/** Share of the final overall score per round (%). Before the last round, the rounds reached so far are rescaled to 100%. */
+const ROUND_WEIGHT: Record<number, number> = { 1: 5, 2: 5, 3: 20, 4: 30, 5: 40 };
 
 function rng(seed: number) {
   return () => {
@@ -83,7 +85,7 @@ async function createRounds() {
   // Round 1: host-led guesstimate.
   const quiz = await db.round.create({
     data: {
-      order: 1, name: "Round 1 — Guesstimate", type: "QUIZ", weight: 20, status: "SCHEDULED",
+      order: 1, name: "Round 1 — Guesstimate", type: "QUIZ", weight: ROUND_WEIGHT[1], status: "SCHEDULED",
       startsAt: new Date(now - DAY), endsAt: new Date(now + 7 * DAY),
       description: "Estimate the numbers behind the Indian economy. The host shows one question at a time on the main screen.",
       instructions:
@@ -113,7 +115,7 @@ async function createRounds() {
     manualRounds.push(
       await db.round.create({
         data: {
-          order: m.order, name: m.name, type: "MANUAL", weight: 20, status: m.status, startsAt: new Date(now + m.start), endsAt: new Date(now + m.end),
+          order: m.order, name: m.name, type: "MANUAL", weight: ROUND_WEIGHT[m.order], status: m.status, startsAt: new Date(now + m.start), endsAt: new Date(now + m.end),
           description: m.description, instructions: m.instructions, settings: JSON.stringify({ maxMarks: m.maxMarks, link: m.link, linkLabel: m.linkLabel }),
         },
       }),
@@ -122,7 +124,7 @@ async function createRounds() {
   // Round 4: the economy simulation. Starts in SETUP; run the auction from Admin → Simulation control.
   const simRound = await db.round.create({
     data: {
-      order: 4, name: "Round 4 — Economy Simulation", type: "SIMULATION", weight: 20, status: "SCHEDULED",
+      order: 4, name: "Round 4 — Economy Simulation", type: "SIMULATION", weight: ROUND_WEIGHT[4], status: "SCHEDULED",
       startsAt: new Date(now - DAY), endsAt: new Date(now + 10 * DAY),
       description: "Build a company in a shared electric-mobility economy. Win your business identity and resources at auction, then run your company for five simulated years against the other teams.",
       instructions:

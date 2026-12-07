@@ -3,16 +3,9 @@ import { db, parseJson } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { teamStatus, TEAM_STATUS_LABEL } from "@/lib/rounds";
 import { computeLeaderboard } from "@/lib/scoring";
+import { guesstimateSheet, toCsv } from "@/lib/guesstimate-export";
 
-function csv(rows: (string | number | null | undefined)[][]) {
-  // prefix formula-like cells so spreadsheets don't execute them
-  const cell = (v: string | number | null | undefined) => {
-    let s = v === null || v === undefined ? "" : String(v);
-    if (/^[=+\-@]/.test(s)) s = `'${s}`;
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
-}
+const csv = toCsv;
 
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
   const user = await getCurrentUser();
@@ -34,6 +27,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
     const { rounds, rows: board } = await computeLeaderboard();
     rows.push(["rank", "team", "class", ...rounds.map((r) => r.name), "overall"]);
     for (const r of board) rows.push([r.rank, r.teamName, r.college, ...rounds.map((x) => r.perRound[x.id]?.toFixed(2) ?? ""), r.overall.toFixed(2)]);
+  } else if (kind === "guesstimate") {
+    const sheet = await guesstimateSheet(new URL(req.url).searchParams.get("round"));
+    if (!sheet) return new NextResponse("No guesstimate round", { status: 404 });
+    return new NextResponse(toCsv(sheet), {
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="acumen-round1-guesstimate-answers.csv"` },
+    });
   } else if (kind === "submissions") {
     const roundId = new URL(req.url).searchParams.get("round") ?? undefined;
     const subs = await db.submission.findMany({ where: { roundId }, include: { team: true, round: true, uploadedBy: true }, orderBy: [{ roundId: "asc" }, { teamId: "asc" }, { version: "desc" }] });

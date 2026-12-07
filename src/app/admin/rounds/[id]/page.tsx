@@ -69,7 +69,7 @@ export default async function AdminRound({ params }: { params: Promise<{ id: str
             </Field>
             <Field label="Starts (IST)"><input type="datetime-local" name="startsAt" defaultValue={toIstInput(round.startsAt)} className={cls.input} /></Field>
             <Field label="Ends (IST)"><input type="datetime-local" name="endsAt" defaultValue={toIstInput(round.endsAt)} className={cls.input} /></Field>
-            <Field label="Leaderboard weight" hint="Relative weight in the overall score"><input type="number" step="0.5" min={0} name="weight" defaultValue={round.weight} className={cls.input} /></Field>
+            <Field label="Leaderboard weight (%)" hint="Share of the final overall score (e.g. 5/5/20/30/40). Until the last round, the rounds reached so far are rescaled to add up to 100%."><input type="number" step="0.5" min={0} name="weight" defaultValue={round.weight} className={cls.input} /></Field>
           </div>
           <Field label="Description"><textarea name="description" rows={2} defaultValue={round.description} className={cls.input} /></Field>
           <Field label="Instructions"><textarea name="instructions" rows={3} defaultValue={round.instructions} className={cls.input} /></Field>
