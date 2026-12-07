@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Award as AwardIcon, BookOpen, CalendarCheck, Eye, FileDown, Gavel, Handshake, LineChart as ChartIcon, Mail, Megaphone, Search, Settings2, Trophy } from "lucide-react";
+import { Award as AwardIcon, BookOpen, CalendarCheck, Eye, Gavel, Handshake, LineChart as ChartIcon, Mail, Megaphone, Search, Settings2, Trophy } from "lucide-react";
 import { bidOnLot, buyResearch, proposeContract, respondContract, saveDecision, sendSimMessage, setCompanyName } from "@/app/actions/sim";
 import type { FormState } from "@/app/actions/auth";
 import type { Award } from "@/lib/sim/engine";
@@ -231,12 +231,11 @@ export function SimWorkspace({ data }: { data: WorkspaceData }) {
   return <Game data={data} now={now} name={name} inbox={inbox} />;
 }
 
-/** The rule book: readable on screen, and as a PDF to print. */
+/** The round overview (the full rulebook is print-only). */
 function RulebookLinks() {
   return (
     <div className="flex flex-wrap gap-2">
       <a href="/simulation-overview.html" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`}><BookOpen className="h-4 w-4" /> Round overview</a>
-      <a href="/Acumen-Simulation-Rulebook.pdf" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`} title="Printable PDF"><FileDown className="h-4 w-4" /> PDF</a>
     </div>
   );
 }
