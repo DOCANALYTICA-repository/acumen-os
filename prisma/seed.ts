@@ -89,7 +89,7 @@ async function createRounds() {
       instructions:
         "Keep this page open on a phone or laptop. For each question, type one number and press Save; any teammate can save and the latest save counts. " +
         "You can change your answer while the host is on that question, even if the host comes back to it later.\n" +
-        "Scoring per question: within 5% of the correct answer = 3 points, within 10% = 2, within 20% = 1, otherwise 0. " +
+        "Scoring per question: within 5% of the correct answer = 5 points, within 15% = 4, within 20% = 3, within 25% = 2, within 30% = 1, otherwise 0. " +
         "When the round ends you get a read-only answer sheet.",
     },
   });

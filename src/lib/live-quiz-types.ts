@@ -15,17 +15,17 @@ export const TIMER_GRACE_MS = 1000;
 export type QuestionTimer = { endsAt: number | null; pausedLeftMs: number | null };
 export const NO_TIMER: QuestionTimer = { endsAt: null, pausedLeftMs: null };
 
-/** Points by how far a guess is from the correct answer: within 10% = 5, 20% = 4, 30% = 3, 40% = 2, 50% = 1, further = 0. */
+/** Points by how far a guess is from the correct answer: within 5% = 5, 15% = 4, 20% = 3, 25% = 2, 30% = 1, further = 0. */
 export const GUESS_TIERS: { withinPct: number; points: number }[] = [
-  { withinPct: 10, points: 5 },
-  { withinPct: 20, points: 4 },
-  { withinPct: 30, points: 3 },
-  { withinPct: 40, points: 2 },
-  { withinPct: 50, points: 1 },
+  { withinPct: 5, points: 5 },
+  { withinPct: 15, points: 4 },
+  { withinPct: 20, points: 3 },
+  { withinPct: 25, points: 2 },
+  { withinPct: 30, points: 1 },
 ];
 export const MAX_GUESS_POINTS = GUESS_TIERS[0].points;
 
-/** "Within 10% = 5 points · 20% = 4 · … · further = 0", for screens and rules. */
+/** "Within 5% = 5 points · 15% = 4 · … · further = 0", for screens and rules. */
 export const SCORING_LINE = `Within ${GUESS_TIERS.map((t, i) => `${t.withinPct}% = ${t.points}${i === 0 ? " points" : ""}`).join(" · ")} · further off = 0`;
 
 /** Signed variance from the correct answer in % (+ = guessed high). Null when it can't be expressed. */

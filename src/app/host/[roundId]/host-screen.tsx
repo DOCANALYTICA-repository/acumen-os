@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, Lightbulb, Lock, Maximize2, Pause, Play, Plus, Timer, Users } from "lucide-react";
-import { fmtNumber, fmtVariance, SCORING_LINE, WARNING_LABEL, type HostState, type LiveResult } from "@/lib/live-quiz-types";
+import { fmtNumber, fmtVariance, GUESS_TIERS, SCORING_LINE, WARNING_LABEL, type HostState, type LiveResult } from "@/lib/live-quiz-types";
 import { fmtClock, postLive, useCountdown, useCountdownBeeps, useLivePoll } from "@/components/live-quiz-ui";
 import { SoundCheck, useSoundUnlock } from "@/components/sound";
 import { askConfirm } from "@/components/confirm";
@@ -201,7 +201,7 @@ export function HostScreen({ roundId, roundName, roundOrder, initial }: { roundI
                         <span className="w-6 text-sm font-bold text-muted">{i + 1}</span>
                         <span className="min-w-0 flex-1 truncate font-semibold text-ink">{r.name}</span>
                         <span className="tabular-nums text-ink">{fmtNumber(r.value)}</span>
-                        <span className={`w-16 text-right text-sm font-semibold tabular-nums ${r.variance !== null && Math.abs(r.variance) <= 10 ? "text-emerald-700" : r.variance !== null && Math.abs(r.variance) <= 50 ? "text-amber-700" : "text-red-600"}`}>{fmtVariance(r.variance)}</span>
+                        <span className={`w-16 text-right text-sm font-semibold tabular-nums ${r.variance !== null && Math.abs(r.variance) <= GUESS_TIERS[0].withinPct ? "text-emerald-700" : r.variance !== null && Math.abs(r.variance) <= GUESS_TIERS[GUESS_TIERS.length - 1].withinPct ? "text-amber-700" : "text-red-600"}`}>{fmtVariance(r.variance)}</span>
                         <span className="w-12 rounded-full bg-indigo-50 text-center text-sm font-bold text-indigo-800">{r.points} pt</span>
                       </li>
                     ))}

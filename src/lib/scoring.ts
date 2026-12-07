@@ -35,7 +35,7 @@ export function isQuizAnswerCorrect(q: Pick<Question, "type" | "answer">, given:
       const n = numericEqual(norm(given), norm(correct), 0);
       return n ?? norm(given) === norm(correct);
     }
-    case "NUMBER": // guesstimate: "correct" = scored any points (within 20%)
+    case "NUMBER": // guesstimate: "correct" = scored any points (within 30%)
       return typeof given === "number" && typeof correct === "number" && guessPoints(given, correct) > 0;
     default:
       return false;
