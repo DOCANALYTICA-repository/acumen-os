@@ -190,7 +190,7 @@ export function SimWorkspace({ data }: { data: WorkspaceData }) {
 function RulebookLinks() {
   return (
     <div className="flex flex-wrap gap-2">
-      <a href="/simulation-rulebook.html" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`}><BookOpen className="h-4 w-4" /> Rule book</a>
+      <a href="/simulation-overview.html" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`}><BookOpen className="h-4 w-4" /> Round overview</a>
       <a href="/Acumen-Simulation-Rulebook.pdf" target="_blank" rel="noopener" className={`${cls.btn} ${cls.secondary}`} title="Printable PDF"><FileDown className="h-4 w-4" /> PDF</a>
     </div>
   );
