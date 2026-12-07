@@ -64,6 +64,7 @@ export function YearInReview({ data, opensIn }: { data: WorkspaceData; opensIn: 
 
   return (
     <div className="space-y-6">
+      {r.emergencyLoan > 0 && <DistressAlert data={data} years={[year]} />}
       <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-indigo-600 to-violet-600 p-6 text-white shadow-glass-lg">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -181,3 +182,15 @@ export function YearInReview({ data, opensIn }: { data: WorkspaceData; opensIn: 
   );
 }
 
+/** Red warning shown on the Overview and Year in review whenever the company needed an emergency bank loan. */
+export function DistressAlert({ data, years }: { data: WorkspaceData; years: number[] }) {
+  const { cfg, history } = data;
+  const lastYear = years[years.length - 1];
+  const r = history.find((h) => h.cycle === lastYear);
+  return (
+    <div role="alert" className="rounded-2xl border-2 border-red-400 bg-red-50 px-5 py-4 text-sm text-red-900">
+      <div className="text-base font-bold">⚠ Financial distress{years.length > 1 ? ` in ${years.length} years (${years.map((y) => `Year ${y}`).join(", ")})` : ` in Year ${lastYear}`}</div>
+      {r && <p className="mt-1">In Year {lastYear} your cash ran out, so the bank automatically lent you <strong>{money(r.emergencyLoan)}</strong> with a {cfg.emergencyFeePct}% fee, added to your bank debt. Check that your cash covers your costs and spending this year.</p>}
+    </div>
+  );
+}

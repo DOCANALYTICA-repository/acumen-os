@@ -241,7 +241,7 @@ export async function simPause(fd: FormData) {
   if (econ.status !== "OPEN") throw new Error("Only an open year can be paused.");
   const pausedMs = econ.cycleEndsAt ? Math.max(0, econ.cycleEndsAt.getTime() - Date.now()) : 0;
   await db.simEconomy.updateMany({ where: { id: econ.id, status: "OPEN" }, data: { status: "PAUSED", pausedMs, cycleEndsAt: null } });
-  await db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body: "The organisers paused the simulation. The clock is stopped." } });
+  await db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body: "The organisers paused the simulation. The clock is stopped." } });
   await audit(admin.id, "sim.pause", econ.id);
   refresh(econ.roundId);
 }
@@ -252,7 +252,7 @@ export async function simResume(fd: FormData) {
   if (econ.status !== "PAUSED") throw new Error("The simulation is not paused.");
   const ms = Math.max(60_000, econ.pausedMs ?? cfg.cycleMinutes * 60_000);
   await db.simEconomy.updateMany({ where: { id: econ.id, status: "PAUSED" }, data: { status: "OPEN", cycleEndsAt: new Date(Date.now() + ms), pausedMs: null } });
-  await db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body: "The simulation has resumed." } });
+  await db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body: "The simulation has resumed." } });
   await audit(admin.id, "sim.resume", econ.id);
   refresh(econ.roundId);
 }
@@ -288,7 +288,7 @@ export async function simSetEconomy(fd: FormData) {
   if (!changes.length) throw new Error("Nothing changed.");
   await db.simEconomy.update({ where: { id: econ.id }, data: { market: JSON.stringify(next) } });
   const note = s(fd, "note");
-  await db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body: `Economy update: ${changes.join(", ")}.${note ? ` ${note}` : ""}` } });
+  await db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body: `Economy update: ${changes.join(", ")}.${note ? ` ${note}` : ""}` } });
   await audit(admin.id, "sim.economy", changes.join("; "));
   refresh(econ.roundId);
 }
@@ -368,7 +368,7 @@ export async function simAddEvent(fd: FormData) {
   if (econ.status === "FINISHED" || cycle < minCycle || cycle > cfg.cycles) throw new Error(`Pick a year from ${minCycle} to ${cfg.cycles}.`);
   await db.simEvent.create({ data: { economyId: econ.id, cycle, title, description, effects: JSON.stringify(effects) } });
   if ((econ.status === "OPEN" || econ.status === "PAUSED") && cycle === econ.currentCycle)
-    await db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body: `Breaking: ${title}. ${description}` } });
+    await db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body: `Breaking: ${title}. ${description}` } });
   await audit(admin.id, "sim.event", `${title} @y${cycle}`);
   refresh(econ.roundId);
 }
@@ -383,7 +383,7 @@ export async function simRunSavedEvent(fd: FormData) {
   await db.$transaction([
     db.simEvent.create({ data: { economyId: econ.id, cycle: econ.currentCycle, title: ev.title, description: ev.description, effects: ev.effects } }),
     db.simEvent.update({ where: { id: ev.id }, data: { firedCycle: econ.currentCycle } }),
-    db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body: `Breaking: ${ev.title}. ${ev.description}` } }),
+    db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body: `Breaking: ${ev.title}. ${ev.description}` } }),
   ]);
   await audit(admin.id, "sim.event_run", `${ev.title} @y${econ.currentCycle}`);
   refresh(econ.roundId);
@@ -410,7 +410,7 @@ export async function simAdjustCash(fd: FormData) {
   const raw = JSON.parse(venture.state || "{}") as { cash?: number };
   const next = st ? { ...st, cash: Math.round((st.cash + amount) * 100) / 100 } : { ...raw, cash: Math.round(((raw.cash ?? 0) + amount) * 100) / 100 };
   await db.simVenture.update({ where: { id: venture.id }, data: { state: JSON.stringify(next) } });
-  await db.simMessage.create({ data: { economyId: venture.economyId, toId: venture.id, kind: "SYSTEM", body: `Organiser adjustment: ${amount > 0 ? "+" : "−"}₹${Math.abs(amount).toLocaleString("en-IN")} cash. Reason: ${reason}` } });
+  await db.simMessage.create({ data: { economyId: venture.economyId, toId: venture.id, kind: "NEWS", body: `Organiser adjustment: ${amount > 0 ? "+" : "−"}₹${Math.abs(amount).toLocaleString("en-IN")} cash. Reason: ${reason}` } });
   await audit(admin.id, "sim.adjust_cash", `${venture.team.name}: ${amount} (${reason})`);
   refresh(venture.economy.roundId);
 }
@@ -420,7 +420,7 @@ export async function simBroadcast(fd: FormData) {
   const { econ } = await econFor(fd);
   const body = s(fd, "body").slice(0, 1000);
   if (!body) throw new Error("Write a message.");
-  await db.simMessage.create({ data: { economyId: econ.id, kind: "SYSTEM", body } });
+  await db.simMessage.create({ data: { economyId: econ.id, kind: "NEWS", body } });
   await audit(admin.id, "sim.broadcast", body.slice(0, 80));
   refresh(econ.roundId);
 }

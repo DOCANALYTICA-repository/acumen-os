@@ -2,6 +2,7 @@ import "server-only";
 import { db, parseJson } from "@/lib/db";
 import { isRoundOpen, teamStatus, testTeamIds } from "@/lib/rounds";
 import { computeAwards, finalMetrics, initialMarket, initialState, mergePerks, processCycle, scoreVentures, type EngineContract } from "./engine";
+import type { ResearchReport } from "./research";
 import { parseConfig, roleOf, TEMPLATES, type DealKind, type Decision, type EconomyConfig, type MarketState, type Perks, type VentureResult, type VentureState } from "./model";
 
 export const ventureState = (raw: string) => {
@@ -210,7 +211,7 @@ export async function startSimulation(economyId: string) {
       where: { id: economyId },
       data: { status: "OPEN", currentCycle: 1, cycleEndsAt: new Date(Date.now() + cfg.cycleMinutes * 60_000), pausedMs: null, market: JSON.stringify(initialMarket(cfg)) },
     }),
-    db.simMessage.create({ data: { economyId, kind: "SYSTEM", body: `The ${cfg.industry} economy is open. ${cfg.cycleNames[0] ?? "Year 1"} has started: submit your decisions before the window closes.` } }),
+    db.simMessage.create({ data: { economyId, kind: "NEWS", body: `The ${cfg.industry} economy is open. ${cfg.cycleNames[0] ?? "Year 1"} has started: submit your decisions before the window closes.` } }),
   ]);
 }
 
@@ -263,6 +264,15 @@ export async function processOpenCycle(economyId: string, opts: { onlyIfExpired?
           { economyId, cycle, ventureId: "MARKET", data: JSON.stringify(out.market) },
         ],
       }),
+      // Private warning to every company whose cash ran out this year.
+      ...Object.entries(out.results).filter(([, r]) => r.emergencyLoan > 0).map(([ventureId, r]) =>
+        db.simMessage.create({
+          data: {
+            economyId, toId: ventureId, kind: "NEWS",
+            body: `Warning: financial distress in ${cfg.cycleNames[cycle - 1] ?? `Year ${cycle}`}. Your cash ran out, so the bank automatically lent you ₹${Math.round(r.emergencyLoan).toLocaleString("en-IN")} with a ${cfg.emergencyFeePct}% fee (₹${Math.round(r.emergencyLoan * cfg.emergencyFeePct / 100).toLocaleString("en-IN")}), added to your bank debt. This is recorded as a year of financial distress.`,
+          },
+        }),
+      ),
       ...running.map((c) =>
         db.simContract.update({
           where: { id: c.id },
@@ -274,7 +284,7 @@ export async function processOpenCycle(economyId: string, opts: { onlyIfExpired?
         }),
       ),
       db.simMessage.create({
-        data: { economyId, kind: "SYSTEM", body: last
+        data: { economyId, kind: "NEWS", body: last
             ? `Year ${cycle} processed. The simulation is over: final results and awards are in.`
             : cfg.reviewMinutes
               ? `Year ${cycle} processed. Year in review for ${cfg.reviewMinutes} minutes, then ${cfg.cycleNames[cycle] ?? `Year ${cycle + 1}`} decisions open.`
@@ -359,15 +369,22 @@ export async function researchReport(economyId: string, buyerId: string, targetI
   const r = parseJson<VentureResult | null>(snap?.data, null);
   const st = ventureState(target.state);
   const seed = `${buyerId}:${targetId}:${cycle}`;
-  const L = (n: number, k: string) => `₹${(fuzz(n, seed + k) / 100_000).toFixed(2)}L`;
-  const I = (n: number, k: string) => Math.round(Math.min(100, fuzz(n, seed + k)));
-  if (!r || !st) return `Research on ${target.team.name}: no trading history yet. Cash ${L(st?.cash ?? 0, "c")}, capacity ${st?.capacity ?? "—"} units${st?.assets.length ? `, owns ${st.assets.join(", ")}` : ""}.`;
-  return [
-    `Research on ${target.team.name} (estimates, ±8%), based on year ${r.cycle}:`,
-    `Revenue ${L(r.revenue, "r")} · Net profit ${L(r.profit, "p")} · Cash ${L(r.cash, "c")} · Bank debt ${L(r.debt, "d")}`,
-    `Capacity ${Math.round(fuzz(r.capacity, seed + "cap"))} units (+${st.pendingCapacity} coming) · Produced ${Math.round(fuzz(r.produced, seed + "q"))} · Inventory ${Math.round(r.inventory)}`,
-    `Spending: marketing ${L(r.levers.marketing, "m")}, technology ${L(r.levers.technology, "t")}, employees ${L(r.levers.employees, "e")}`,
-    `Technology ${I(r.tech, "ti")} · Customer satisfaction ${I(r.customerSat, "ci")} · Employee satisfaction ${I(r.employeeSat, "ei")} · Contract reliability ${Math.round(r.reliability * 100)}%`,
-    st.assets.length ? `Owns: ${st.assets.join(", ")}` : "Owns no auctioned resources.",
-  ].join("\n");
+  const M = (n: number, k: string) => Math.round(fuzz(n, seed + k)); // money and units, ±8%
+  const I = (n: number, k: string) => Math.round(Math.min(100, fuzz(n, seed + k))); // 0-100 scores, ±8%
+  const base: ResearchReport = {
+    v: 1, targetId, targetName: st?.companyName || target.team.name, roleKey: target.roleKey, basedOn: null, boughtInYear: cycle,
+    revenue: null, profit: null, cash: M(st?.cash ?? 0, "c"), debt: null, capacity: st?.capacity ?? 0, capacityComing: st?.pendingCapacity ?? 0,
+    produced: null, inventory: null, marketing: null, technologySpend: null, employeeSpend: null,
+    technology: null, customerSat: null, employeeSat: null, reliabilityPct: null, assets: st?.assets ?? [],
+  };
+  if (!r || !st) return base; // no processed year yet
+  return {
+    ...base,
+    basedOn: r.cycle,
+    revenue: M(r.revenue, "r"), profit: M(r.profit, "p"), cash: M(r.cash, "c"), debt: M(r.debt, "d"),
+    capacity: M(r.capacity, "cap"), produced: M(r.produced, "q"), inventory: Math.round(r.inventory),
+    marketing: M(r.levers.marketing, "m"), technologySpend: M(r.levers.technology, "t"), employeeSpend: M(r.levers.employees, "e"),
+    technology: I(r.tech, "ti"), customerSat: I(r.customerSat, "ci"), employeeSat: I(r.employeeSat, "ei"),
+    reliabilityPct: Math.round(r.reliability * 100),
+  };
 }

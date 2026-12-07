@@ -11,6 +11,13 @@ import {
 import { Alert, Badge, Card, Field, PageHeader, cls, fmtDate } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { LiveClock } from "./live-clock";
+import { parseResearch } from "@/lib/sim/research";
+
+/** One-line summary of a research purchase for the organisers' message log. */
+function intelLine(body: string) {
+  const r = parseResearch(body);
+  return "text" in r ? r.text : `Bought research on ${r.targetName}${r.basedOn ? ` (figures from year ${r.basedOn})` : ""}.`;
+}
 
 const STATUS_TONE = { SETUP: "gray", AUCTION: "blue", READY: "blue", OPEN: "green", PROCESSING: "amber", PAUSED: "amber", FINISHED: "blue" } as const;
 const STATUS_LABEL: Record<string, string> = {
@@ -394,7 +401,7 @@ export default async function SimControl({ params, searchParams }: { params: Pro
             {messages.map((m) => (
               <li key={m.id} className="border-b border-line pb-2">
                 <div className="text-xs text-muted">{m.kind} · {teamName(m.fromId)} → {m.toId ? teamName(m.toId) : "everyone"} · {fmtDate(m.createdAt)}</div>
-                <div className="whitespace-pre-line">{m.body}</div>
+                <div className="whitespace-pre-line">{m.kind === "INTEL" ? intelLine(m.body) : m.body}</div>
               </li>
             ))}
           </ul>

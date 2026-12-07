@@ -392,7 +392,7 @@ model SimMessage {
   fromId    String? // venture id; null = organisers / system
   toId      String? // venture id; null = everyone
   body      String
-  kind      String   @default("CHAT") // CHAT | INTEL | SYSTEM
+  kind      String   @default("CHAT") // CHAT | INTEL (research) | SYSTEM (auction, deals) | NEWS (organisers, economy, warnings)
   createdAt DateTime @default(now())
 
   economy SimEconomy @relation(fields: [economyId], references: [id], onDelete: Cascade)

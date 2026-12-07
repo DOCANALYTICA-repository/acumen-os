@@ -30,7 +30,8 @@ export async function SimView({ roundId, teamId, canAct, resultsPublished }: { r
     econ.currentCycle > 0 ? db.simDecision.findUnique({ where: { ventureId_cycle: { ventureId: me.id, cycle: econ.currentCycle } } }) : null,
     db.simEvent.findMany({ where: { economyId: econ.id, status: "SCHEDULED", cycle: { lte: visibleCycle } }, orderBy: [{ cycle: "asc" }, { createdAt: "asc" }] }),
     db.simContract.findMany({ where: { economyId: econ.id }, orderBy: { createdAt: "desc" } }),
-    db.simMessage.findMany({ where: { economyId: econ.id, OR: [{ toId: null }, { toId: me.id }, { fromId: me.id }] }, orderBy: { createdAt: "asc" }, take: 400 }),
+    // Newest 400 (reversed below to oldest first), so late-game messages are never cut off.
+    db.simMessage.findMany({ where: { economyId: econ.id, OR: [{ toId: null }, { toId: me.id }, { fromId: me.id }] }, orderBy: { createdAt: "desc" }, take: 400 }),
     resultsPublished ? db.attempt.findUnique({ where: { roundId_teamId: { roundId, teamId } } }) : null,
     db.simAuctionLot.findMany({ where: { economyId: econ.id }, orderBy: { order: "asc" }, include: { bids: { orderBy: [{ amount: "desc" }, { createdAt: "asc" }], take: 1 } } }),
   ]);
@@ -102,7 +103,7 @@ export async function SimView({ roundId, teamId, canAct, resultsPublished }: { r
         startCycle: c.startCycle, cycles: c.cycles, status: c.status, note: mine(c) ? c.note : "",
         delivered: mine(c) ? c.delivered : null, shortfall: mine(c) ? c.shortfall : null,
       })),
-    messages: messages.map((m) => ({ id: m.id, fromId: m.fromId, toId: m.toId, body: m.body, kind: m.kind, at: m.createdAt.getTime() })),
+    messages: [...messages].reverse().map((m) => ({ id: m.id, fromId: m.fromId, toId: m.toId, body: m.body, kind: m.kind, at: m.createdAt.getTime() })),
     final: standings
       ? {
           awards: standings.awards,

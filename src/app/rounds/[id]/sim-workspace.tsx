@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Award as AwardIcon, BookOpen, CalendarCheck, Eye, FileDown, Gavel, Handshake, LineChart as ChartIcon, Mail, Megaphone, Settings2, Trophy } from "lucide-react";
+import { Award as AwardIcon, BookOpen, CalendarCheck, Eye, FileDown, Gavel, Handshake, LineChart as ChartIcon, Mail, Megaphone, Search, Settings2, Trophy } from "lucide-react";
 import { bidOnLot, buyResearch, proposeContract, respondContract, saveDecision, sendSimMessage, setCompanyName } from "@/app/actions/sim";
 import type { FormState } from "@/app/actions/auth";
 import type { Award } from "@/lib/sim/engine";
@@ -14,7 +14,9 @@ import {
 import { Alert, Badge, Card, cls } from "@/components/ui";
 import { SoundCheck, playSound, useSoundUnlock } from "@/components/sound";
 import { LeverControl, SliderField } from "./sim-controls";
-import { YearInReview } from "./sim-review";
+import { DistressAlert, YearInReview } from "./sim-review";
+import { parseResearch, type ResearchReport } from "@/lib/sim/research";
+import { isNews, isWarning } from "@/lib/sim/feed";
 
 // recharts is large: load it only when the chart is on screen.
 const YearChart = dynamic(() => import("./sim-chart"), { ssr: false, loading: () => <div className="h-full animate-pulse rounded-xl bg-line/30" /> });
@@ -101,7 +103,8 @@ const Kpi = ({ label, value, sub }: { label: string; value: string; sub?: string
 function useInbox(data: WorkspaceData) {
   const me = data.me.id;
   const key = `acumen-sim-seen:${data.roundId}:${me}`;
-  const incoming = data.messages.filter((m) => m.fromId !== me && m.kind !== "INTEL"); // research reports are the team's own purchase
+  // Messages feed: other teams, deal notices and the auction. Research and organiser news live on their own tabs.
+  const incoming = data.messages.filter((m) => m.fromId !== me && m.kind !== "INTEL" && !isNews(m));
   const proposals = data.contracts.filter((c) => c.status === "PROPOSED" && c.proposerId !== me && (c.sellerId === me || c.buyerId === me));
   const latest = incoming.reduce((a, m) => Math.max(a, m.at), 0);
 
@@ -136,7 +139,49 @@ function useInbox(data: WorkspaceData) {
   }, [ids]);
 
   const unread = seenAt === null ? 0 : incoming.filter((m) => m.at > seenAt).length;
-  return { unread, proposals: proposals.length, seenAt, markSeen };
+  const news = useNewsInbox(data);
+  return { unread, proposals: proposals.length, seenAt, markSeen, news };
+}
+
+/** Announcements and economic events the team has not opened yet (ids kept in this browser), with a chime for new ones. */
+function useNewsInbox(data: WorkspaceData) {
+  const me = data.me.id;
+  const key = `acumen-sim-news-seen:${data.roundId}:${me}`;
+  const ids = [
+    ...data.messages.filter((m) => isNews(m) && (m.toId === null || m.toId === me)).map((m) => m.id),
+    ...data.events.map((e) => `ev:${e.id}`),
+  ];
+  const joined = ids.join(",");
+  const [seen, setSeen] = useState<Set<string> | null>(null); // null until mounted
+  useEffect(() => {
+    let stored: string[] | null = null;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) stored = JSON.parse(raw) as string[];
+    } catch {}
+    setSeen(new Set(stored ?? (joined ? joined.split(",") : []))); // first visit: what is already there counts as read
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per team
+  }, [key]);
+  const markSeen = useCallback(() => {
+    const all = new Set(joined ? joined.split(",") : []);
+    setSeen(all);
+    try {
+      localStorage.setItem(key, JSON.stringify([...all]));
+    } catch {}
+  }, [key, joined]);
+  const heard = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const list = joined ? joined.split(",") : [];
+    if (heard.current === null) {
+      heard.current = new Set(list);
+      return;
+    }
+    const fresh = list.filter((id) => !heard.current!.has(id));
+    fresh.forEach((id) => heard.current!.add(id));
+    if (fresh.length) playSound("question");
+  }, [joined]);
+  const unseen = seen === null ? [] : ids.filter((id) => !seen.has(id));
+  return { unread: unseen.length, unseen, seen, markSeen };
 }
 
 type Inbox = ReturnType<typeof useInbox>;
@@ -362,6 +407,7 @@ function CompanyNameForm({ roundId, current }: { roundId: string; current: strin
 
 const TABS = [
   { key: "overview", label: "Overview", icon: ChartIcon },
+  { key: "news", label: "Announcements", icon: Megaphone },
   { key: "review", label: "Year in review", icon: CalendarCheck },
   { key: "decide", label: "Decisions", icon: Settings2 },
   { key: "deals", label: "Deals & messages", icon: Handshake },
@@ -383,6 +429,16 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
   useEffect(() => {
     if (tab === "deals" && unread > 0) markSeen();
   }, [tab, unread, markSeen]);
+  // Announcements: items unseen when the tab opens keep a "New" tag while the team reads.
+  const [newsNew, setNewsNew] = useState<Set<string>>(new Set());
+  const news = inbox.news;
+  useEffect(() => {
+    if (tab === "news") setNewsNew(new Set(news.unseen));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- capture once per visit to the tab
+  }, [tab]);
+  useEffect(() => {
+    if (tab === "news" && news.unread > 0) news.markSeen();
+  }, [tab, news]);
   const dealsBadge = inbox.unread + inbox.proposals;
   const state = me.state!;
   const role = roleOf(cfg, me.roleKey)!;
@@ -427,6 +483,10 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
             className={`${cls.btn} ${tab === t.key ? cls.primary : cls.secondary} relative`}><t.icon className="h-4 w-4" /> {t.label}
+            {t.key === "news" && news.unread > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-amber-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white"
+                aria-label={`${news.unread} new announcements`}>{news.unread > 9 ? "9+" : news.unread}</span>
+            )}
             {t.key === "deals" && dealsBadge > 0 && (
               <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white"
                 aria-label={`${dealsBadge} new`}>{dealsBadge > 9 ? "9+" : dealsBadge}</span>
@@ -441,6 +501,7 @@ function Game({ data, now, name, inbox }: { data: WorkspaceData; now: number | n
         {tab === "overview" && <Overview data={data} />}
         {tab === "decide" && <Decisions data={data} inReview={inReview} />}
         {tab === "deals" && <Deals data={data} name={name} newSince={newSince} />}
+        {tab === "news" && <NewsTab data={data} fresh={newsNew} />}
         {tab === "market" && <MarketTab data={data} />}
         {tab === "fin" && <Financials data={data} />}
       </fieldset>
@@ -454,8 +515,10 @@ function Overview({ data }: { data: WorkspaceData }) {
   const role = roleOf(cfg, me.roleKey)!;
   const last = history[history.length - 1];
   const chart = history.map((h) => ({ year: `Y${h.cycle}`, Revenue: Math.round(h.revenue), "Net profit": Math.round(h.profit), Cash: Math.round(h.cash) }));
+  const distressYears = history.filter((h) => h.emergencyLoan > 0).map((h) => h.cycle);
   return (
     <div className="space-y-6">
+      {distressYears.length > 0 && <DistressAlert data={data} years={distressYears} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Cash" value={money(s.cash)} />
         <Kpi label="Bank debt" value={money(s.debt)} />
@@ -728,7 +791,8 @@ function Messages({ data, name, newSince = null }: { data: WorkspaceData; name: 
   const [thread, setThread] = useState<string>("all");
   const [state, action, pending] = useActionState(sendSimMessage, undefined);
   const me = data.me.id;
-  const list = data.messages.filter((m) =>
+  // Research reports are shown as a table on the Market & economy tab, not in the feed.
+  const list = data.messages.filter((m) => m.kind !== "INTEL" && !isNews(m)).filter((m) =>
     thread === "all" ? true : thread === "public" ? m.toId === null : (m.fromId === thread && m.toId === me) || (m.fromId === me && m.toId === thread),
   );
   const direct = thread !== "all" && thread !== "public";
@@ -766,23 +830,25 @@ function MarketTab({ data }: { data: WorkspaceData }) {
   const { cfg, economy } = data;
   const [state, action, pending] = useActionState(buyResearch, undefined);
   const latest = data.marketHistory[data.marketHistory.length - 1];
-  // Organiser announcements and market news: every public system message, plus notes addressed to this company.
-  const news = data.messages.filter((m) => m.kind === "SYSTEM" && (m.toId === null || m.toId === data.me.id)).slice().reverse();
+  // Research the team bought, newest first.
+  const reports = data.messages.filter((m) => m.kind === "INTEL" && m.toId === data.me.id).slice().reverse().map((m) => ({ id: m.id, at: m.at, r: parseResearch(m.body) }));
   return (
     <div className="space-y-6">
-      <Card accent="amber" title={<span className="inline-flex items-center gap-2"><Megaphone className="h-4 w-4" /> Announcements</span>}>
-        {news.length ? (
-          <ul className="space-y-2">
-            {news.slice(0, 12).map((m, i) => (
-              <li key={m.id} className={`rounded-2xl border px-4 py-3 text-sm ${i === 0 ? "border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50" : "border-line bg-white/70"}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <span className={`${m.body.startsWith("Breaking") ? "font-semibold text-ink" : "text-ink/90"}`}>{m.toId ? <Badge tone="blue">For you</Badge> : null} {m.body}</span>
-                  <span className="shrink-0 text-xs text-muted">{istTime(m.at)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-muted">No announcements yet. News about the market and the economy appears here as soon as the organisers post it.</p>}
+      <Card accent="violet" title={<span className="inline-flex items-center gap-2"><Search className="h-4 w-4" /> Research reports{reports.length > 0 && <Badge tone="blue">{reports.length}</Badge>}</span>}>
+        {(data.status === "OPEN" || data.status === "PAUSED") && (
+          <form action={action} className="mb-4 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="roundId" value={data.roundId} />
+            <label className="block"><span className={cls.label}>Buy a research report ({money(cfg.researchCost, false)})</span>
+              <select name="targetId" className={cls.input} required defaultValue="">
+                <option value="" disabled>Choose a company…</option>
+                {data.ventures.filter((v) => !v.isMe).map((v) => <option key={v.id} value={v.id}>{v.companyName || v.teamName}</option>)}
+              </select></label>
+            <Submit pending={pending} variant="secondary">Buy report</Submit>
+            <Msg state={state} />
+          </form>
+        )}
+        {reports.length ? <ResearchTable reports={reports} cfg={cfg} /> : <p className="text-sm text-muted">No reports bought yet. Each report estimates another company&apos;s finances, capacity, spending and scores from its latest processed year.</p>}
+        <p className="mt-2 text-xs text-muted">Figures marked ≈ are estimates within ±8%; inventory, capacity being built, contract reliability and resources are exact. Newest report first. Only your team sees its reports.</p>
       </Card>
       <Card title="The economy">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -821,19 +887,6 @@ function MarketTab({ data }: { data: WorkspaceData }) {
             </tbody>
           </table>
         </div>
-        {(data.status === "OPEN" || data.status === "PAUSED") && (
-          <form action={action} className="mt-4 flex flex-wrap items-end gap-2">
-            <input type="hidden" name="roundId" value={data.roundId} />
-            <label className="block"><span className={cls.label}>Buy a research report ({money(cfg.researchCost, false)})</span>
-              <select name="targetId" className={cls.input} required defaultValue="">
-                <option value="" disabled>Choose a company…</option>
-                {data.ventures.filter((v) => !v.isMe).map((v) => <option key={v.id} value={v.id}>{v.companyName || v.teamName}</option>)}
-              </select></label>
-            <Submit pending={pending} variant="secondary">Buy report</Submit>
-            <Msg state={state} />
-          </form>
-        )}
-        <p className="mt-2 text-xs text-muted">Reports estimate a company&apos;s finances, spending and indices (±8%) and arrive in your messages.</p>
       </Card>
       {latest && (
         <Card title={`Markets in year ${latest.cycle}`}>
@@ -953,6 +1006,116 @@ function Results({ data }: { data: WorkspaceData }) {
             </table>
           </div>
         )}
+      </Card>
+    </div>
+  );
+}
+
+/** Purchased research, one column per report (newest first), so reports can be compared side by side. */
+function ResearchTable({ reports, cfg }: { reports: { id: string; at: number; r: ResearchReport | { text: string } }[]; cfg: EconomyConfig }) {
+  const full = reports.filter((x): x is { id: string; at: number; r: ResearchReport } => "v" in x.r);
+  const old = reports.filter((x) => !("v" in x.r));
+  const est = (n: number | null, f: (n: number) => string) => (n === null ? "—" : `≈ ${f(n)}`);
+  const exact = (n: number | null, f: (n: number) => string) => (n === null ? "—" : f(n));
+  const m = (n: number) => money(n);
+  const rows: [string, (r: ResearchReport) => string][] = [
+    ["Revenue", (r) => est(r.revenue, m)],
+    ["Net profit", (r) => est(r.profit, m)],
+    ["Cash", (r) => est(r.cash, m)],
+    ["Bank debt", (r) => est(r.debt, m)],
+    ["Capacity (units)", (r) => (r.basedOn === null ? num(r.capacity) : `≈ ${num(r.capacity)}`)],
+    ["Capacity being built", (r) => num(r.capacityComing)],
+    ["Produced (units)", (r) => est(r.produced, num)],
+    ["Inventory (units)", (r) => exact(r.inventory, num)],
+    ["Marketing spend", (r) => est(r.marketing, m)],
+    ["Technology spend", (r) => est(r.technologySpend, m)],
+    ["Employee welfare spend", (r) => est(r.employeeSpend, m)],
+    ["Technology", (r) => est(r.technology, String)],
+    ["Customer satisfaction", (r) => est(r.customerSat, String)],
+    ["Employee satisfaction", (r) => est(r.employeeSat, String)],
+    ["Contract reliability", (r) => exact(r.reliabilityPct, (n) => `${n}%`)],
+    ["Resources owned", (r) => r.assets.join(", ") || "None"],
+  ];
+  return (
+    <>
+      {full.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr>
+                <th className={`${cls.th} sticky left-0 bg-white/95`}>Company</th>
+                {full.map(({ id, at, r }) => (
+                  <th key={id} className={`${cls.th} min-w-36 align-bottom`}>
+                    <div className="font-semibold text-ink">{r.targetName}</div>
+                    <div className="text-xs font-normal text-muted">{roleOf(cfg, r.roleKey)?.name ?? r.roleKey}</div>
+                    <div className="text-xs font-normal text-muted">{r.basedOn === null ? "No year processed yet" : `Figures from year ${r.basedOn}`} · bought {istTime(at)}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, f]) => (
+                <tr key={label} className="border-t border-line">
+                  <td className={`${cls.td} sticky left-0 bg-white/95 font-medium text-ink`}>{label}</td>
+                  {full.map(({ id, r }) => <td key={id} className={`${cls.td} tabular-nums`}>{f(r)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {old.length > 0 && (
+        <ul className="mt-3 space-y-2 text-sm">
+          {old.map(({ id, at, r }) => <li key={id} className="whitespace-pre-line rounded-xl bg-amber-50 px-3 py-2"><div className="text-xs text-muted">Research report · {istTime(at)}</div>{"text" in r ? r.text : ""}</li>)}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** Organiser announcements, economy updates, events and private warnings, newest first. Kept out of the Messages feed. */
+function NewsTab({ data, fresh }: { data: WorkspaceData; fresh: Set<string> }) {
+  const me = data.me.id;
+  const news = data.messages.filter((m) => isNews(m) && (m.toId === null || m.toId === me)).slice().reverse();
+  const warnings = news.filter(isWarning);
+  const tag = <span className="ml-2 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">New</span>;
+  return (
+    <div className="space-y-6">
+      {warnings.length > 0 && (
+        <Card accent="amber" title="Warnings for your company">
+          <ul className="space-y-2">
+            {warnings.map((m) => (
+              <li key={m.id} className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
+                <div className="flex items-start justify-between gap-3"><span>{m.body}{fresh.has(m.id) && tag}</span><span className="shrink-0 text-xs text-red-700/80">{istTime(m.at)}</span></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card accent="amber" title={<span className="inline-flex items-center gap-2"><Megaphone className="h-4 w-4" /> Announcements</span>}>
+        {news.length ? (
+          <ul className="space-y-2">
+            {news.filter((m) => !isWarning(m)).map((m, i) => (
+              <li key={m.id} className={`rounded-2xl border px-4 py-3 text-sm ${i === 0 ? "border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50" : "border-line bg-white/70"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className={m.body.startsWith("Breaking") || m.body.startsWith("Economy update") ? "font-semibold text-ink" : "text-ink/90"}>
+                    {m.toId ? <Badge tone="blue">For you</Badge> : null} {m.body}{fresh.has(m.id) && tag}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">{istTime(m.at)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">No announcements yet. Organiser notices, economy updates and events appear here as soon as they happen.</p>}
+      </Card>
+      <Card title="Economic events">
+        {data.events.length ? (
+          <ul className="space-y-2 text-sm">
+            {[...data.events].reverse().map((e) => (
+              <li key={e.id} className="rounded-2xl border border-line bg-white/70 px-4 py-3"><Badge tone="amber">Year {e.cycle}</Badge> <strong>{e.title}.</strong> <span className="text-ink/80">{e.description}</span>{fresh.has(`ev:${e.id}`) && tag}</li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">No events yet.</p>}
       </Card>
     </div>
   );

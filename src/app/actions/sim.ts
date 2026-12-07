@@ -211,7 +211,7 @@ export async function buyResearch(_: FormState, fd: FormData): Promise<FormState
     if (!running(econ.status)) throw new Error("Research is available while the simulation is running.");
     const targetId = s(fd, "targetId");
     if (targetId === venture.id || !(await db.simVenture.findFirst({ where: { id: targetId, economyId: econ.id } }))) throw new Error("Pick another company.");
-    const body = await researchReport(econ.id, venture.id, targetId, econ.currentCycle);
+    const body = JSON.stringify(await researchReport(econ.id, venture.id, targetId, econ.currentCycle));
     // The charge is added to this year's costs; the engine deducts it when the year is processed.
     await db.$transaction(async (tx) => {
       const live = await tx.simEconomy.findUniqueOrThrow({ where: { id: econ.id }, select: { status: true } });
@@ -223,7 +223,7 @@ export async function buyResearch(_: FormState, fd: FormData): Promise<FormState
       await tx.simMessage.create({ data: { economyId: econ.id, toId: venture.id, kind: "INTEL", body } });
     });
     await audit(user.id, "sim.research", `${venture.id}->${targetId}`);
-    return done(roundId, `Report delivered to your inbox. ${rupees(cfg.researchCost)} will be charged this year.`);
+    return done(roundId, `Report added to Research reports below. ${rupees(cfg.researchCost)} will be charged this year.`);
   });
 }
 
