@@ -7,22 +7,17 @@
   @page { size: A4; margin: 15mm 14mm 16mm 14mm;
     @bottom-center { content: "Acumen Economy Simulation · Round Overview · page " counter(page); font: 8pt "Segoe UI", Arial, sans-serif; color: #64748b; } }
   * { box-sizing: border-box; }
-  body { font: 9.6pt/1.5 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
+  body { font: 9.8pt/1.5 "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; }
   main { max-width: 820px; margin: 0 auto; }
-  h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 6pt; letter-spacing: -0.5pt; }
-  h2 { font-size: 13.5pt; color: #1e3a8a; margin: 0 0 5pt; break-after: avoid; }
-  h3 { font-size: 10.5pt; margin: 8pt 0 3pt; break-after: avoid; }
+  h1 { font-size: 24pt; line-height: 1.1; margin: 0 0 6pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 13pt; color: #1e3a8a; margin: 0 0 5pt; break-after: avoid; }
   p { margin: 0 0 5pt; }
   ul { margin: 0 0 5pt; padding-left: 15pt; }
-  li { margin: 0 0 2pt; }
-  hr.sec { border: 0; border-top: 2.5px solid #1e3a8a; margin: 13pt 0 9pt; break-after: avoid; }
-  table { width: 100%; border-collapse: collapse; margin: 3pt 0 7pt; font-size: 8.8pt; }
-  tr { break-inside: avoid; }
-  th { background: #eff6ff; color: #1e3a8a; text-align: left; font-weight: 600; padding: 3pt 4pt; border-bottom: 1px solid #bfdbfe; }
-  td { padding: 2.5pt 4pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  li { margin: 0 0 2.5pt; }
+  hr.sec { border: 0; border-top: 2.5px solid #1e3a8a; margin: 12pt 0 8pt; break-after: avoid; }
   .note { border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 5pt; padding: 6pt 9pt; margin: 4pt 0 8pt; break-inside: avoid; }
-  .band { background: linear-gradient(135deg, #1d4ed8, #2563eb 60%, #38bdf8); color: white; border-radius: 9pt; padding: 18pt 22pt; margin-bottom: 12pt; }
-  .band p { font-size: 11pt; opacity: 0.95; margin: 0; }
+  .band { background: linear-gradient(135deg, #1d4ed8, #2563eb 60%, #38bdf8); color: white; border-radius: 9pt; padding: 16pt 20pt; margin-bottom: 10pt; }
+  .band p { font-size: 10.5pt; opacity: 0.95; margin: 0; }
   .kicker { text-transform: uppercase; letter-spacing: 1.5pt; font-size: 8.5pt; font-weight: 700; opacity: 0.85; margin-bottom: 8pt; }
   @media screen { body { padding: 24px; } }
 </style>
@@ -33,228 +28,88 @@
 <div class="band">
   <div class="kicker">Acumen · Round 4</div>
   <h1>Economy Simulation<br>Round Overview</h1>
-  <p>A short description of how the round works, for reading or for giving to an AI assistant as background. It explains the rules and how the parts fit together. It does not contain the game's numbers or advice on how to play.</p>
+  <p>The basic rules of the round, written so that a reader or an AI assistant can understand how the game works. It describes principles only.</p>
 </div>
 
 <div class="note">
-  <strong>What this document is.</strong> An overview of the round's structure and rules. Exact figures (budgets, prices, costs, capacities, reserve prices, limits, rates, formulas and marking weights) are in the printed rulebook handed out at the event. Where this overview and the printed rulebook differ, the printed rulebook and the organisers' announcements apply.
+  <strong>What this document is.</strong> A short outline of how the round works. It does not describe the individual companies or resources, and it contains no figures, formulas or advice. All specifics are in the printed rulebook handed out at the event. Where this overview and the printed rulebook differ, the printed rulebook and the organisers' announcements apply.
 </div>
 
 <hr class="sec">
-<h2>1. The round in brief</h2>
-<p>Every team runs one company in a shared electric-mobility (EV) economy made up of eight types of company. The companies depend on each other: some make products that others need as inputs, and some companies' activity grows other companies' markets. The round has four stages:</p>
-<table>
-  <tr><th>Stage</th><th>What happens</th></tr>
-  <tr><td>Setup auction</td><td>All teams start with the same budget. In a live auction they bid for a business identity (which company type they will run) and for resources that give lasting advantages. Money not spent at the auction becomes the company's starting cash.</td></tr>
-  <tr><td>Five years</td><td>The game runs for five simulated years. In each year's decision window, teams set their company's decisions. When the window closes, every company's year is processed at the same moment.</td></tr>
-  <tr><td>Deals</td><td>Throughout the game, companies can negotiate and sign binding deals with each other: supply contracts, technology licences, loans and co-marketing alliances.</td></tr>
-  <tr><td>Results</td><td>After year five, every company is marked on several criteria and awards are given.</td></tr>
-</table>
-<p>All results come from a fixed set of rules applied by the platform to every company in the same way. The economy and each company's scores carry over from year to year, so earlier decisions affect later years.</p>
+<h2>1. The idea</h2>
+<p>Each team runs one company in a shared economy built around electric mobility. There are several types of company, and they depend on one another: some make products that others need, and one company's activity can grow or shrink another company's market. Every company is run under the same rules, and the platform calculates all results.</p>
+<p>The round has four stages: a <strong>setup auction</strong>, <strong>five simulated years</strong> of decisions, <strong>deals</strong> between companies throughout, and <strong>final marking</strong> after year five. What happens in one year carries into the next, so early choices shape later years.</p>
 
 <hr class="sec">
-<h2>2. How a game runs</h2>
+<h2>2. The setup auction</h2>
 <ul>
-  <li><strong>Auction:</strong> organisers open lots one at a time, first the business identities, then the resources. Each lot is open for a short, fixed time; a late bid extends it.</li>
-  <li><strong>Ready:</strong> every team ends up with an identity and names its company. A team that won no identity is given a leftover one at its reserve price.</li>
-  <li><strong>Years 1 to 5:</strong> each year has a timed decision window. During it a team can save its decision (and change it until the window closes), work on deals, buy market research and send messages.</li>
-  <li><strong>Year in review:</strong> between years, a short review shows the year just played: sales, profit, market share, cash, debt, scores, the economy, events, and rivals' prices and sales.</li>
-  <li><strong>Finished:</strong> final standings, marks and awards are published.</li>
-</ul>
-<h3>If a team saves no decision</h3>
-<p>In year one a standard plan is used. In later years the previous year's plan is carried forward (adjusted for inflation), without new investment or borrowing. The carried-forward plan does not react to events, deals or rivals.</p>
-<h3>Team roles</h3>
-<p>Both members log in with their own accounts. The captain makes every move (bids, company name, decisions, deals, research, messages). The teammate's screen is view-only and updates live. Organiser announcements, market news, events and private warnings appear in the game's Announcements tab. While the game is paused, decisions cannot be saved, but deals, research and messages still work.</p>
-
-<hr class="sec">
-<h2>3. The setup auction</h2>
-<ul>
-  <li>Bids are paid from the team's starting budget; whatever is left becomes starting cash.</li>
-  <li>Every lot has a reserve price, and each new bid must beat the highest bid by a minimum amount.</li>
-  <li>The highest bid when the lot closes wins; on a tie the earlier bid wins. A lot with no bids stays unsold (organisers may reopen it).</li>
-  <li>A team holding the highest bid cannot bid again on that lot. A team that already owns an identity cannot bid for another.</li>
-  <li>Until a team owns an identity, it cannot spend so much on resources that it could no longer afford one.</li>
-  <li>If more than one team runs the same company type, they share that market.</li>
-  <li>Money spent at the auction counts against the company's final return on equity, which is measured against the full starting budget.</li>
-</ul>
-<h3>Resources</h3>
-<p>Resources last all five years and their effects stack.</p>
-<table>
-  <tr><th>Resource</th><th>Type of advantage</th></tr>
-  <tr><td>Prime city-centre location</td><td>Makes the company more attractive to customers.</td></tr>
-  <tr><td>Patent portfolio</td><td>Raises the company's technology score.</td></tr>
-  <tr><td>Long-term power purchase agreement</td><td>Lowers the cost of making each unit.</td></tr>
-  <tr><td>Skilled workforce pool</td><td>Raises employee satisfaction and slightly lowers unit costs.</td></tr>
-  <tr><td>Celebrity brand ambassador</td><td>Raises the brand score.</td></tr>
-  <tr><td>Industrial land bank</td><td>Adds production capacity from year one.</td></tr>
-  <tr><td>Fast-track government permits</td><td>Lowers fixed yearly costs.</td></tr>
-  <tr><td>Customer data platform</td><td>Raises customer satisfaction.</td></tr>
-</table>
-
-<hr class="sec">
-<h2>4. The eight companies</h2>
-<p>Each company sells to its own end market of customers. That market is shared with a simulated incumbent competitor (and with any other team running the same type). Most companies also buy inputs from other company types, and some sell to other companies.</p>
-<table>
-  <tr><th>Company</th><th>What it does</th></tr>
-  <tr><td>EV manufacturing</td><td>Builds electric vehicles for retail buyers and leasing companies. Needs a battery pack for each vehicle.</td></tr>
-  <tr><td>Battery manufacturing</td><td>Makes battery packs for vehicle makers, swap stations, fleet workshops and leasing companies. Buys raw material from outside miners.</td></tr>
-  <tr><td>Charging infrastructure</td><td>Runs public charging hubs used by fleets and delivery riders.</td></tr>
-  <tr><td>Battery swapping</td><td>Runs swap stations for delivery two- and three-wheelers. Stocks battery packs and uses station software.</td></tr>
-  <tr><td>EV fleet operations</td><td>Ride-hailing and logistics fleet. Leases vehicles, charges and services them, and hires out capacity to delivery firms.</td></tr>
-  <tr><td>Last-mile delivery</td><td>Delivers parcels and food. Uses fleet capacity, battery swaps, public charging and routing software. Sells only to its end market.</td></tr>
-  <tr><td>Vehicle leasing &amp; financing</td><td>Buys vehicles and leases them to fleets and households, with telematics and a battery subscription in every lease.</td></tr>
-  <tr><td>Fleet management software</td><td>Routing, telematics and network software for charging, swapping, delivery and leasing companies. Needs no inputs; mostly fixed costs.</td></tr>
-</table>
-<p>Company types differ in their prices, costs, capacity, market size and how strongly their customers react to price. These figures are in the printed rulebook.</p>
-
-<hr class="sec">
-<h2>5. Who supplies whom, and deal partners</h2>
-<p>A company can only supply another company with something that company actually uses. Any input not covered by a contract is bought automatically from outside suppliers at a price above market price, so inputs never run short; the outside price is the alternative to a deal.</p>
-<table>
-  <tr><th>Seller</th><th>Supplies</th></tr>
-  <tr><td>Battery manufacturing</td><td>EV manufacturing, Battery swapping, EV fleet operations, Vehicle leasing</td></tr>
-  <tr><td>Fleet management software</td><td>Charging, Battery swapping, Last-mile delivery, Vehicle leasing</td></tr>
-  <tr><td>Charging infrastructure</td><td>EV fleet operations, Last-mile delivery</td></tr>
-  <tr><td>Vehicle leasing</td><td>EV fleet operations</td></tr>
-  <tr><td>EV fleet operations</td><td>Last-mile delivery</td></tr>
-  <tr><td>Battery swapping</td><td>Last-mile delivery</td></tr>
-  <tr><td>EV manufacturing</td><td>Vehicle leasing</td></tr>
-</table>
-<h3>Market drivers</h3>
-<p>Each company's end market also grows or shrinks with how much certain other companies (its "drivers") produced the year before. For example, delivery activity drives demand for battery swapping, and vehicle production drives demand for batteries. One company's output therefore affects other companies' markets.</p>
-<h3>Deal partners</h3>
-<p>Every company has exactly four deal partners: companies it supplies, buys from, or whose output drives its market. Supply contracts, technology licences and co-marketing alliances are only possible between partners. Loans can be made between any two companies.</p>
-<table>
-  <tr><th>Company</th><th>Deal partners</th></tr>
-  <tr><td>EV manufacturing</td><td>Battery · Leasing · Charging · Swapping</td></tr>
-  <tr><td>Battery manufacturing</td><td>EV maker · Swapping · Fleet · Leasing</td></tr>
-  <tr><td>Charging infrastructure</td><td>EV maker · Fleet · Delivery · Software</td></tr>
-  <tr><td>Battery swapping</td><td>EV maker · Battery · Delivery · Software</td></tr>
-  <tr><td>EV fleet operations</td><td>Battery · Charging · Delivery · Leasing</td></tr>
-  <tr><td>Last-mile delivery</td><td>Charging · Swapping · Fleet · Software</td></tr>
-  <tr><td>Vehicle leasing &amp; financing</td><td>EV maker · Battery · Fleet · Software</td></tr>
-  <tr><td>Fleet management software</td><td>Charging · Swapping · Delivery · Leasing</td></tr>
-</table>
-
-<hr class="sec">
-<h2>6. Yearly decisions</h2>
-<p>Each year a team saves one decision. It can be changed until the window closes; the last saved version counts.</p>
-<table>
-  <tr><th>Decision</th><th>What it means</th></tr>
-  <tr><td>Price</td><td>The price charged to end-market customers this year (within a permitted range around the market price). Contract sales use the contract price instead.</td></tr>
-  <tr><td>Production</td><td>Units made this year, up to capacity. Units made fill supply contracts first, then go to customers; unsold units are kept as inventory, which has a holding cost.</td></tr>
-  <tr><td>New capacity</td><td>Extra yearly capacity, paid for now and working from the next year.</td></tr>
-  <tr><td>Borrow / repay</td><td>Cash borrowed from or repaid to the bank, up to a credit limit. Bank debt carries interest.</td></tr>
-  <tr><td>Six spending levers</td><td>Yearly spending on marketing, sales force, customer service, employee welfare, technology &amp; R&amp;D, and sustainability &amp; CSR.</td></tr>
-</table>
-<h3>The six spending levers</h3>
-<p>Each lever is a yearly cost. Every lever has diminishing returns: each extra rupee adds less than the one before.</p>
-<ul>
-  <li><strong>Marketing:</strong> raises this year's customer attraction and builds the brand over time.</li>
-  <li><strong>Sales force:</strong> raises this year's customer attraction only; no lasting effect.</li>
-  <li><strong>Customer service:</strong> builds customer satisfaction.</li>
-  <li><strong>Employee welfare:</strong> builds employee satisfaction.</li>
-  <li><strong>Technology &amp; R&amp;D:</strong> builds the technology score; without spending it declines.</li>
-  <li><strong>Sustainability &amp; CSR:</strong> contributes to brand and employee morale.</li>
+  <li>Every team starts with the same budget. In a live auction, teams bid for a <strong>business identity</strong> (the type of company they will run) and for <strong>resources</strong> that give lasting advantages for all five years.</li>
+  <li>Lots open one at a time with a reserve price. The highest bid when the lot closes wins; each new bid must beat the current best by a set step, and a late bid extends the lot.</li>
+  <li>Money not spent at the auction becomes the company's starting cash. Spending at the auction still counts against the company's final return, which is measured against the full starting budget.</li>
+  <li>A team can own only one identity. A team that wins none is given a leftover one. Teams running the same type of company share that market.</li>
 </ul>
 
 <hr class="sec">
-<h2>7. How the market works</h2>
+<h2>3. Each year</h2>
+<p>Each year has a timed decision window. The captain saves the company's decision and may change it until the window closes; then every company's year is processed at the same moment. If no decision is saved, a standard plan is used in year one and the previous year's plan is carried forward afterwards. A short review between years shows what happened.</p>
+<p>A yearly decision covers:</p>
 <ul>
-  <li><strong>Market size</strong> depends on the company type, how many teams share that market, the size and growth of the economy, how widely EVs are adopted, consumer confidence, events, and how active the company's driver companies were the year before.</li>
-  <li><strong>Customer attraction</strong> compares each company with its rivals (including the incumbent) on price, product (technology and customer satisfaction), brand, this year's marketing and sales force, and any perks.</li>
-  <li><strong>Market share:</strong> customers are divided according to attraction, and differences in attraction are amplified in the share each company gets.</li>
-  <li><strong>Sales</strong> are the smaller of the customers who want to buy and the stock the company has available. Demand that cannot be served is lost and lowers customer satisfaction.</li>
-  <li>Market share (for marking) counts end-market sales only. Sales to other companies under contracts count as revenue, not market share.</li>
+  <li><strong>Price</strong> charged to customers, within a permitted range.</li>
+  <li><strong>Production</strong>, up to the company's capacity. Units made cost money whether or not they sell; unsold units are kept as stock at a cost.</li>
+  <li><strong>New capacity</strong>, paid for now and available from the next year.</li>
+  <li><strong>Bank borrowing or repayment</strong>, within a credit limit, with interest.</li>
+  <li><strong>Spending levers</strong> such as marketing, sales, customer service, employee welfare, technology and sustainability. Each has diminishing returns, and some build lasting effects while others work only in the current year.</li>
 </ul>
 
 <hr class="sec">
-<h2>8. Company scores</h2>
-<p>Each company has four scores on a 0–100 scale (technology, brand, customer satisfaction, employee satisfaction) plus a contract-reliability record. Every company starts from the same industry standard, plus any resource bonuses. Each year, every score moves part of the way towards a target set by that year's decisions, so changes build up gradually over several years.</p>
-<table>
-  <tr><th>Score</th><th>Built by</th><th>What it affects</th></tr>
-  <tr><td>Technology</td><td>Technology spending, patents, licences</td><td>Customer attraction, unit costs, customer satisfaction, brand</td></tr>
-  <tr><td>Employee satisfaction</td><td>Employee welfare, sustainability, workforce perk; lowered by high inflation and by running at full stretch</td><td>Unit costs; low morale reduces usable capacity</td></tr>
-  <tr><td>Customer satisfaction</td><td>Customer service, serving the demand that exists, technology, pricing, data perk</td><td>Customer attraction, brand</td></tr>
-  <tr><td>Brand</td><td>Marketing, customer satisfaction, sustainability, technology, ambassador perk</td><td>Customer attraction</td></tr>
-  <tr><td>Contract reliability</td><td>Delivering what was promised under supply contracts</td><td>Part of the final marks</td></tr>
-</table>
-
-<hr class="sec">
-<h2>9. Costs, cash, debt and tax</h2>
+<h2>4. Markets and customers</h2>
 <ul>
-  <li><strong>Revenue</strong> = end-market sales at the company's price + deliveries to other companies at contract prices.</li>
-  <li><strong>Costs</strong> include production (every unit made costs money whether or not it sells), inputs (under contract or from outside suppliers), fixed yearly costs, the six levers, deal fees and interest, holding costs on unsold stock, bank interest, penalties for missed deliveries, and market research.</li>
-  <li><strong>Tax</strong> is charged on profit. Losses are carried forward and reduce taxable profit in later years.</li>
-  <li><strong>Cash</strong> changes with profit, spending on new capacity, bank borrowing and repayment, and loans between companies.</li>
-  <li><strong>Emergency loans:</strong> if cash would go negative, the bank automatically lends the shortfall with a fee, recorded as a year of financial distress.</li>
-  <li><strong>Equity</strong> (company value) = cash + part of the value of the company's capacity + unsold stock − bank debt.</li>
-  <li><strong>Return on equity</strong> compares final equity with starting equity, measured against the full auction budget (not what was left after the auction).</li>
-  <li>Prices, costs and spending references rise every year with inflation.</li>
+  <li>Each company sells to its own market of customers, shared with a simulated competitor and with any team of the same type.</li>
+  <li>Market size depends on the wider economy, how widely electric vehicles are adopted, events, and the previous year's activity of related companies.</li>
+  <li>Customers are divided according to how attractive each company is compared with its rivals, based on price, product quality, brand, and current sales and marketing effort.</li>
+  <li>A company can only sell what it has available. Demand it cannot serve is lost and hurts customer satisfaction.</li>
 </ul>
 
 <hr class="sec">
-<h2>10. Deals between companies</h2>
-<p>While the game runs (including while paused), a company can propose deals. A proposal is binding once accepted, applies from the year it is accepted, and runs for the agreed number of years (ending at year five at the latest). The proposer can withdraw before acceptance; the other side can accept or decline. Each company has a limit on open proposals. There is no limit on signed deals.</p>
-<table>
-  <tr><th>Deal type</th><th>How it works</th><th>Between</th></tr>
-  <tr><td>Supply contract</td><td>The seller delivers a fixed number of units each year to the buyer at an agreed price. Sellers fill contracts before selling to customers. A seller that cannot deliver in full pays a penalty on the missing units, and the buyer covers the gap from outside suppliers. The buyer pays for all units delivered. Contract prices stay fixed for the life of the deal.</td><td>Partners, in the direction the buyer uses the product</td></tr>
-  <tr><td>Technology licence</td><td>The licensee pays a yearly fee and its technology moves towards the licensor's. The licensor is unaffected.</td><td>Partners, or two teams of the same type</td></tr>
-  <tr><td>Loan</td><td>The lender transfers the amount; the borrower repays in equal yearly instalments plus interest.</td><td>Any two companies</td></tr>
-  <tr><td>Co-marketing alliance</td><td>Both partners pay the same yearly fee into a joint campaign. Each gets extra marketing effect and extra customer attraction.</td><td>Partners only (not two teams of the same type)</td></tr>
-</table>
-<p>Each deal type has limits on units, prices, fees, amounts, interest and length; these are listed in the printed rulebook and shown on the deal screen.</p>
+<h2>5. Company scores</h2>
+<p>Every company has scores for technology, brand, customer satisfaction and employee satisfaction, plus a record of how reliably it delivers on contracts. All companies start from the same level, adjusted by any resources won. Each year the scores move gradually towards a level set by that year's decisions, so changes build up over several years. These scores feed into customer attraction, costs and capacity, and into the final marks.</p>
 
 <hr class="sec">
-<h2>11. Information, research and messages</h2>
+<h2>6. Money</h2>
 <ul>
-  <li><strong>Visible to everyone:</strong> each company's name, type and resources; last year's price, units sold, market share, brand and customer satisfaction; and which companies have active deals with each other (type and length, not terms).</li>
-  <li><strong>Market research:</strong> a team can buy a report on another company. It gives estimates of that company's finances, capacity and production, spending, scores and resources from its latest processed year. Reports are shown as a table in the game.</li>
-  <li><strong>Messages</strong> can go to everyone or privately to one company. Messages are not binding; only accepted deals are.</li>
-  <li><strong>Company name:</strong> set after the auction and can be changed until the game finishes.</li>
+  <li><strong>Revenue</strong> comes from sales to customers and from deliveries to other companies under contracts.</li>
+  <li><strong>Costs</strong> include production, inputs, fixed costs, spending levers, deals, stock, interest, penalties and research. Tax is charged on profit, and losses reduce tax in later years.</li>
+  <li>Inputs not covered by a contract are bought automatically from outside suppliers at a higher price, so a company never runs short.</li>
+  <li>If cash would go negative, the bank lends the shortfall automatically with a fee. This counts as a year of financial distress, and the team is warned in the game.</li>
+  <li>Prices and costs rise each year with inflation.</li>
 </ul>
 
 <hr class="sec">
-<h2>12. The economy and events</h2>
-<p>The economy has six variables that change during the game:</p>
+<h2>7. Deals between companies</h2>
+<p>Companies can negotiate and sign binding deals at any time while the game runs. A proposal becomes binding once the other side accepts it and lasts for the agreed number of years. Messages between teams are not binding; only accepted deals are.</p>
 <ul>
-  <li><strong>Inflation:</strong> raises prices and costs every year; high inflation also lowers employee morale.</li>
-  <li><strong>GDP growth:</strong> grows every market and sets consumer confidence.</li>
-  <li><strong>Consumer confidence:</strong> scales market size and the effect of marketing.</li>
-  <li><strong>Interest rate:</strong> charged on bank debt.</li>
-  <li><strong>Corporate tax rate:</strong> charged on profit.</li>
-  <li><strong>EV adoption:</strong> multiplies every market. It rises when markets are well served and falls when companies under-produce or overprice.</li>
+  <li><strong>Supply contract:</strong> one company delivers a set quantity each year to another at an agreed price. Contracts are filled before sales to customers, and missed deliveries carry a penalty.</li>
+  <li><strong>Technology licence:</strong> one company pays a yearly fee to bring its technology closer to another's.</li>
+  <li><strong>Loan:</strong> one company lends to another, repaid with interest over the agreed years.</li>
+  <li><strong>Co-marketing alliance:</strong> two companies pay into a joint campaign that boosts both.</li>
 </ul>
-<p>Events are announced in the game. Some affect only the year they happen (for example demand, input prices, unit costs or confidence); others shift the economy permanently (for example interest, tax, inflation, growth or adoption). Organisers schedule events across the five years and may trigger others. Possible events include supply shocks, interest-rate changes, purchase subsidies, shifts in how people travel, fuel price spikes, grid outages, recessions and booms, inflation spikes, tax changes and component shortages.</p>
+<p>Each company has a small set of deal partners: the companies it is connected to through what it buys, what it sells, or whose activity affects its market. Supply contracts, licences and co-marketing are only possible with partners, and supply only works in a direction where one company actually uses the other's product. Loans are possible between any two companies. The game shows each team its own partners.</p>
 
 <hr class="sec">
-<h2>13. Marking and awards</h2>
-<p>After year five each company is marked on six criteria. Profit is compared as return on equity, so different company types can do equally well.</p>
+<h2>8. Information</h2>
 <ul>
-  <li>Return on equity</li>
-  <li>Total revenue over the five years</li>
-  <li>Average market share</li>
-  <li>Satisfaction (customer and employee)</li>
-  <li>Final brand score</li>
-  <li>Contract reliability</li>
+  <li>Everyone can see each company's name, type and resources, some of its results from last year, and which companies have deals with each other (not the terms).</li>
+  <li>A team can pay for a research report with estimates of another company's finances, operations and scores.</li>
+  <li>Organiser announcements, market news, events and private warnings appear in the game's Announcements tab. Messages can go to everyone or privately to one company.</li>
 </ul>
-<p>Five criteria are compared across companies; contract reliability is used as recorded. The criteria are combined with fixed weights (in the printed rulebook) into the round's marks.</p>
-<p><strong>Awards:</strong> Most profitable · Highest revenue · Highest market share · Best return on investment · Fastest growing · Happiest customers · Best employer · Most innovative · Strongest brand · Top deal-maker · Biggest taxpayer.</p>
 
 <hr class="sec">
-<h2>14. Glossary</h2>
-<table>
-  <tr><td><strong>Capacity</strong></td><td>The most units a company can make in a year; usable capacity is lower when employee morale is low.</td></tr>
-  <tr><td><strong>Customer attraction</strong></td><td>How appealing a company is to customers compared with rivals.</td></tr>
-  <tr><td><strong>Deal partner</strong></td><td>One of the four companies a company can sign supply, licence and co-marketing deals with.</td></tr>
-  <tr><td><strong>Driver companies</strong></td><td>Companies whose output last year grows or shrinks another company's market.</td></tr>
-  <tr><td><strong>End market</strong></td><td>Customers who buy directly, shared with the incumbent and any same-type teams.</td></tr>
-  <tr><td><strong>Equity</strong></td><td>Company value: cash plus part of the value of capacity, plus stock, minus debt.</td></tr>
-  <tr><td><strong>Incumbent</strong></td><td>A simulated competitor in every market that always plays a standard strategy.</td></tr>
-  <tr><td><strong>Inputs</strong></td><td>Products of other company types needed for each unit made.</td></tr>
-  <tr><td><strong>Outside price</strong></td><td>What inputs cost when bought from outside suppliers instead of under a contract.</td></tr>
-  <tr><td><strong>Reliability</strong></td><td>A company's record of delivering what it promised under supply contracts.</td></tr>
-</table>
+<h2>9. The economy and events</h2>
+<p>The economy has shared conditions, such as inflation, growth, consumer confidence, interest and tax rates, and electric-vehicle adoption, that change during the game and affect every company. Adoption rises when markets are well served and falls when they are not. Organisers announce events during the five years; some affect a single year, others change the economy permanently.</p>
+
+<hr class="sec">
+<h2>10. Marking</h2>
+<p>After year five each company is marked on several criteria: return on equity, total revenue, average market share, customer and employee satisfaction, brand, and contract reliability. Profit is judged as return on equity so that different types of company can compete fairly. The criteria are combined with fixed weights, and awards are given in several categories.</p>
 
 </main>
 </body>
