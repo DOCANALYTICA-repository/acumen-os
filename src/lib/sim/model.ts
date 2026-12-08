@@ -336,7 +336,7 @@ export const EV_TEMPLATE: EconomyConfig = {
   maxPriceFactor: 3,
   leverRefPct: 5,
   researchCost: 25_000,
-  auction: { enabled: true, identityReserve: 50_000, minIncrement: 5_000, lotSeconds: 45, extendSeconds: 10, resources: EV_RESOURCES },
+  auction: { enabled: true, identityReserve: 50_000, minIncrement: 5_000, lotSeconds: 45, extendSeconds: 20, resources: EV_RESOURCES },
   scoring: DEFAULT_SCORING,
   roles: EV_ROLES,
   scheduledEvents: [
