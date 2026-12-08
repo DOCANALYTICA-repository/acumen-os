@@ -54,6 +54,8 @@ export type CycleOutput = {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** For counts shown to teams: whole numbers stay whole, otherwise one decimal place. */
+const r1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString("en-IN");
 /** Diminishing returns: spending intensity (spend ÷ reference) → 0–100. Default spend (0.4) ≈ 50. */
 const sat = (intensity: number) => 100 * (1 - Math.exp(-1.7 * Math.max(0, intensity)));
 const SHARE_EXP = 1.8;
@@ -180,7 +182,9 @@ export function processCycle(input: CycleInput): CycleOutput {
     // Unhappy staff means absenteeism and attrition: effective capacity falls below 50 satisfaction.
     const effCap = Math.floor(v.state.capacity * (0.85 + 0.15 * Math.min(1, v.state.employeeSat / 50)));
     const produced = Math.min(d.production, effCap);
-    const notes = carried ? ["No decision submitted: last year's plan was carried forward, with price and spending raised in line with inflation (no new investment or borrowing)."] : [];
+    const notes = !carried ? [] : v.state.lastDecision
+      ? ["No decision submitted: last year's plan was carried forward, with price and spending raised in line with inflation (no new investment or borrowing)."]
+      : ["No decision submitted: the standard plan for your company was used (no new investment or borrowing)."];
     if (produced < d.production) notes.push(`Staffing limited output to ${produced} of the ${d.production} planned (employee satisfaction ${Math.round(v.state.employeeSat)}).`);
     work[v.id] = {
       v, role, ref: leverRef(cfg, role), d, carried, effCap, produced, available: v.state.inventory + produced, contracted: 0, deliveredOut: 0,
@@ -285,7 +289,7 @@ export function processCycle(input: CycleInput): CycleOutput {
       const w = work[v.id];
       w.demand = Math.round((total * weights[i]) / denom);
       w.endSales = Math.max(0, Math.min(w.demand, Math.floor(w.available)));
-      if (w.demand > w.endSales + 0.5) w.notes.push(`Customers wanted ${w.demand} ${role.product} but you could only sell ${w.endSales}. Unmet demand hurts customer satisfaction.`);
+      if (w.demand > w.endSales + 0.5) w.notes.push(`Customers wanted ${w.demand} ${role.product} but you could only sell ${w.endSales}${w.deliveredOut > 0.5 ? ` (contracts are filled first, and ${r1(w.deliveredOut)} of your units went to other companies)` : ""}. Unmet demand hurts customer satisfaction.`);
     });
     const teamSales = vs.reduce((s, v) => s + work[v.id].endSales, 0);
     const incumbentSales = Math.round((total * incumbentW) / denom);
@@ -315,8 +319,8 @@ export function processCycle(input: CycleInput): CycleOutput {
       const gap = Math.max(0, required - got);
       const unitSpot = roleMarket[need.role]?.spotPrice ?? spotPrice(cfg, need.role, 1, pl);
       spotInputs += gap * unitSpot;
-      if (got > required + 0.5) w.notes.push(`You received ${r2(got)} contracted units from ${roleOf(cfg, need.role)?.name} but only needed ${r2(required)}. The surplus was wasted.`);
-      if (gap > 0.5) w.notes.push(`Bought ${r2(gap)} ${roleOf(cfg, need.role)?.product} from outside suppliers at ₹${Math.round(unitSpot).toLocaleString("en-IN")} each.`);
+      if (got > required + 0.5) w.notes.push(`You received ${r1(got)} contracted units from ${roleOf(cfg, need.role)?.name} but only needed ${r1(required)}. The surplus was wasted.`);
+      if (gap > 0.5) w.notes.push(`Bought ${r1(gap)} ${roleOf(cfg, need.role)?.product} from outside suppliers at ₹${Math.round(unitSpot).toLocaleString("en-IN")} each.`);
     }
     const inventory = Math.max(0, w.available - w.endSales);
     const leverSpend = leverTotal(d);

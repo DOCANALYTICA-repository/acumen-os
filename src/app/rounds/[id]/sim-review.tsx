@@ -93,7 +93,7 @@ export function YearInReview({ data, opensIn }: { data: WorkspaceData; opensIn: 
         <Tile label="Revenue" value={money(r.revenue)} delta={<Delta now={r.revenue} before={prev?.revenue} fmt={(v) => money(v)} />} accent="border-sky-500" />
         <Tile label="Net profit" value={money(r.profit)} delta={<Delta now={r.profit} before={prev?.profit} fmt={(v) => money(v)} />} accent={r.profit >= 0 ? "border-emerald-500" : "border-red-500"} />
         <Tile label="Market share" value={pct(r.marketShare)} delta={<Delta now={r.marketShare * 100} before={prev ? prev.marketShare * 100 : undefined} fmt={(v) => `${v.toFixed(1)} pts`} />} accent="border-indigo-500" />
-        <Tile label="Units sold" value={num(r.endSales + r.contractSales)} delta={<span className="text-xs text-muted">{pct(fillRate, 0)} of your customer demand met</span>} accent="border-violet-500" />
+        <Tile label="Units sold" value={num(r.endSales + r.contractSales)} delta={<span className="text-xs text-muted">{r.contractSales > 0 ? `${num(r.endSales)} to customers + ${num(r.contractSales)} under contracts · ` : ""}{pct(fillRate, 0)} of customer demand met</span>} accent="border-violet-500" />
         <Tile label="Cash at year end" value={money(r.cash)} delta={<Delta now={r.cash} before={prev?.cash} fmt={(v) => money(v)} />} accent="border-amber-500" />
         <Tile label="Bank debt" value={money(r.debt)} delta={<Delta now={r.debt} before={prev?.debt} fmt={(v) => money(v)} invert />} accent="border-rose-500" />
       </div>
@@ -122,7 +122,6 @@ export function YearInReview({ data, opensIn }: { data: WorkspaceData; opensIn: 
             ))}
           </ul>
           <div className="mt-3 border-t border-line pt-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted">Price charged</span><span className="font-semibold tabular-nums">{money(r.price, false)}</span></div>
             {r.dealIncome > 0 && <div className="flex justify-between"><span className="text-muted">Deal income</span><span className="font-semibold tabular-nums text-emerald-700">+{money(r.dealIncome)}</span></div>}
             <div className="flex justify-between"><span className="text-muted">Tax</span><span className="font-semibold tabular-nums">{money(r.tax)}</span></div>
             {r.emergencyLoan > 0 && <div className="flex justify-between"><span className="text-red-700">Emergency loan drawn</span><span className="font-semibold tabular-nums text-red-700">{money(r.emergencyLoan)}</span></div>}
@@ -140,6 +139,7 @@ export function YearInReview({ data, opensIn }: { data: WorkspaceData; opensIn: 
               <dt className="text-muted">EV adoption</dt><dd className="text-right font-semibold">{m.adoption.toFixed(2)} <Delta now={m.adoption} before={mPrev?.adoption} fmt={(v) => v.toFixed(2)} /></dd>
               {segment && <><dt className="text-muted">Your market</dt><dd className="text-right font-semibold">{num(segment.demand)} units</dd></>}
               {segment && <><dt className="text-muted">Avg market price</dt><dd className="text-right font-semibold">{money(segment.avgPrice, false)}</dd></>}
+              <dt className="text-muted">Your price</dt><dd className="text-right font-semibold">{money(r.price, false)}</dd>
             </dl>
           ) : <p className="text-sm text-muted">No economy data for this year.</p>}
           {events.length > 0 && (
